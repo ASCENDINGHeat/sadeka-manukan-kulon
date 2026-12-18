@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sadeka}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sadeka_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-sadeka}
+    volumes:
+      - sadeka_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sadeka} -d ${POSTGRES_DB:-sadeka}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sadeka}:${POSTGRES_PASSWORD:-sadeka_secret}@db:5432/${POSTGRES_DB:-sadeka}?schema=public
+      DIRECT_URL: postgresql://${POSTGRES_USER:-sadeka}:${POSTGRES_PASSWORD:-sadeka_secret}@db:5432/${POSTGRES_DB:-sadeka}?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET must be set}
+      STORAGE_DRIVER: local
+      LOCAL_STORAGE_ROOT: /app/storage
+    volumes:
+      # Private storage volume strictly outside Next.js public/
+      - sadeka_uploads:/app/storage
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-sadeka}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-sadeka_secret}
+      PGDATABASE: ${POSTGRES_DB:-sadeka}
+      BACKUP_RETENTION_DAYS: 14
+    volumes:
+      - sadeka_uploads:/app/storage:ro
+      - sadeka_backups:/backups
+      - ./backup.sh:/usr/local/bin/backup.sh:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "echo '0 19 * * * /usr/local/bin/backup.sh >> /var/log/backup.log 2>&1' > /etc/crontabs/root && crond -f -l 2"
+
+volumes:
+  sadeka_pgdata:
+  sadeka_uploads:
+  sadeka_backups:

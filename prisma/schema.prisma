@@ -1,0 +1,425 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum KategoriAgenda {
+  KELURAHAN
+  PKK
+}
+
+enum StatusAgenda {
+  TERJADWAL
+  SELESAI
+  DIBATALKAN
+}
+
+enum JenisSurat {
+  MASUK
+  KELUAR
+}
+
+enum KategoriAsalSurat {
+  INTERNAL_PEMKOT
+  LUAR_PEMKOT
+  SURAT_KELUAR
+}
+
+enum StatusSurat {
+  DITERIMA
+  DIPROSES
+  DRAF
+  TERKIRIM
+  DIARSIPKAN
+}
+
+enum StatusKepegawaian {
+  ASN
+  PPPK
+}
+
+enum StatusAktifPegawai {
+  AKTIF
+  CUTI
+  NONAKTIF
+}
+
+enum JenisKelamin {
+  L
+  P
+}
+
+enum StatusPenduduk {
+  TETAP
+  SEMENTARA
+  PINDAH
+  MENINGGAL
+}
+
+enum TahapSkaw {
+  DITERIMA_PELAYANAN
+  VERIFIKASI_PELAYANAN
+  PERLU_REVISI
+  MENUNGGU_TTD_SEKRETARIS
+  DIKIRIM_KE_KECAMATAN
+  DIPROSES_KECAMATAN
+  SELESAI_DI_KELURAHAN
+}
+
+enum KategoriKesejahteraan {
+  STUNTING
+  IBU_HAMIL
+  RUTILAHU
+  PUTUS_SEKOLAH
+}
+
+enum StatusKesejahteraan {
+  BELUM_DITANGANI
+  PEMANTAUAN
+  TINDAK_LANJUT
+  DIAJUKAN
+  VERIFIKASI
+  PENDAMPINGAN
+  SELESAI
+}
+
+enum StatusUmkm {
+  AKTIF
+  NONAKTIF
+}
+
+enum JenisInfrastruktur {
+  SALURAN
+  PJU
+  CCTV
+}
+
+enum KondisiInfrastruktur {
+  BAIK
+  PEMELIHARAAN
+  PERLU_PERBAIKAN
+}
+
+enum StatusKelengkapanDokumen {
+  DITERIMA
+  DIPERIKSA
+}
+
+// ==========================================
+// MODELS
+// ==========================================
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  namaLengkap  String   @map("nama_lengkap")
+  nip          String?
+  noTelp       String?  @map("no_telp")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  statusChanges PendudukStatusHistory[]
+  skawUpdates   TrackingSkaw[]
+
+  @@map("users")
+}
+
+model RtRw {
+  id Int    @id @default(autoincrement())
+  rt String // e.g., "001"
+  rw String // e.g., "005"
+
+  penduduk      Penduduk[]
+  umkm          Umkm[]
+  infrastruktur Infrastruktur[]
+
+  @@unique([rt, rw])
+  @@map("master_rt_rw")
+}
+
+model Agenda {
+  id           Int            @id @default(autoincrement())
+  kodeAgenda   String         @unique @map("kode_agenda") // e.g., "AG-026"
+  kategori     KategoriAgenda @default(KELURAHAN)
+  namaKegiatan String         @map("nama_kegiatan")
+  tanggal      DateTime       @db.Date
+  jam          String         // "09:00" (WIB)
+  lokasi       String?
+  pic          String
+  peserta      String?
+  status       StatusAgenda   @default(TERJADWAL)
+  catatan      String?
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  @@index([tanggal, status])
+  @@index([kategori])
+  @@map("agenda")
+}
+
+model Surat {
+  id                 Int               @id @default(autoincrement())
+  jenis              JenisSurat
+  kategoriAsal       KategoriAsalSurat @map("kategori_asal")
+  nomorSurat         String            @map("nomor_surat")
+  tanggalSurat       DateTime          @map("tanggal_surat") @db.Date
+  pengirimAtauTujuan String            @map("pengirim_atau_tujuan")
+  perihal            String
+  status             StatusSurat       @default(DITERIMA)
+  keterangan         String?
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  dokumen Dokumen[]
+
+  @@unique([jenis, nomorSurat]) // NFR-04.2: Nomor surat unik per kategori
+  @@index([tanggalSurat])
+  @@map("surat")
+}
+
+model Pegawai {
+  id                Int                @id @default(autoincrement())
+  nip               String             @unique
+  nama              String
+  jabatan           String
+  penempatan        String?            // Sekretariat / Pemerintahan / Kesejahteraan / Pembangunan
+  statusKepegawaian StatusKepegawaian  @map("status_kepegawaian")
+  statusAktif       StatusAktifPegawai @default(AKTIF) @map("status_aktif")
+  emailDinas        String?            @map("email_dinas")
+  emailPribadi      String?            @map("email_pribadi")
+  noTelepon         String?            @map("no_telepon")
+  alamatDomisili    String?            @map("alamat_domisili")
+  catatan           String?
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  diklat  Diklat[]
+  dokumen Dokumen[]
+
+  @@index([statusKepegawaian, statusAktif])
+  @@map("pegawai")
+}
+
+model Diklat {
+  id            Int      @id @default(autoincrement())
+  pegawaiId     Int      @map("pegawai_id")
+  namaDiklat    String   @map("nama_diklat")
+  tanggalDiklat DateTime @map("tanggal_diklat") @db.Date
+  penyelenggara String?
+  keterangan    String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  pegawai Pegawai   @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  dokumen Dokumen[]
+
+  @@index([pegawaiId])
+  @@map("diklat")
+}
+
+model Penduduk {
+  id             Int            @id @default(autoincrement())
+  nik            String         @unique @db.VarChar(16) // NFR-04.1: NIK unik 16 digit
+  namaLengkap    String         @map("nama_lengkap")
+  tempatLahir    String         @map("tempat_lahir")
+  tanggalLahir   DateTime       @map("tanggal_lahir") @db.Date
+  jenisKelamin   JenisKelamin   @map("jenis_kelamin")
+  alamat         String
+  rtRwId         Int            @map("rt_rw_id")
+  statusPenduduk StatusPenduduk @default(TETAP) @map("status_penduduk")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  rtRw          RtRw                    @relation(fields: [rtRwId], references: [id])
+  statusHistory PendudukStatusHistory[]
+  kesejahteraan Kesejahteraan[]
+  skawPewaris   SuratAhliWaris[]        @relation("SkawPewaris")
+  skawPemohon   SuratAhliWaris[]        @relation("SkawPemohon")
+  ahliWarisList AhliWaris[]
+
+  @@index([rtRwId, statusPenduduk])
+  @@index([namaLengkap])
+  @@map("penduduk")
+}
+
+model PendudukStatusHistory {
+  id          Int            @id @default(autoincrement())
+  pendudukId  Int            @map("penduduk_id")
+  statusLama  StatusPenduduk @map("status_lama")
+  statusBaru  StatusPenduduk @map("status_baru")
+  keterangan  String?
+  changedById Int?           @map("changed_by_id")
+  changedAt   DateTime       @default(now()) @map("changed_at")
+
+  penduduk  Penduduk @relation(fields: [pendudukId], references: [id], onDelete: Cascade)
+  changedBy User?    @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([pendudukId])
+  @@map("penduduk_status_history")
+}
+
+model SuratAhliWaris {
+  id               Int       @id @default(autoincrement())
+  nomorPengajuan   String    @unique @map("nomor_pengajuan") // e.g., "AW-2026-018"
+  nomorSurat       String?   @unique @map("nomor_surat")
+  pewarisId        Int       @map("pewaris_id")              // NFR-04.3: Relasi wajib ke Penduduk
+  pemohonId        Int       @map("pemohon_id")              // NFR-04.3: Relasi wajib ke Penduduk
+  hubunganPemohon  String    @map("hubungan_pemohon")
+  tanggalPengajuan DateTime  @map("tanggal_pengajuan") @db.Date
+  tanggalSelesai   DateTime? @map("tanggal_selesai") @db.Date
+  statusTerkini    TahapSkaw @default(DITERIMA_PELAYANAN) @map("status_terkini")
+  catatan          String?
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  pewaris   Penduduk       @relation("SkawPewaris", fields: [pewarisId], references: [id])
+  pemohon   Penduduk       @relation("SkawPemohon", fields: [pemohonId], references: [id])
+  ahliWaris AhliWaris[]
+  tracking  TrackingSkaw[]
+  dokumen   Dokumen[]
+
+  @@index([statusTerkini])
+  @@map("surat_ahli_waris")
+}
+
+model AhliWaris {
+  id         Int    @id @default(autoincrement())
+  skawId     Int    @map("skaw_id")
+  pendudukId Int    @map("penduduk_id")
+  hubungan   String // e.g., "Anak Kandung", "Istri", "Suami"
+
+  skaw     SuratAhliWaris @relation(fields: [skawId], references: [id], onDelete: Cascade)
+  penduduk Penduduk       @relation(fields: [pendudukId], references: [id])
+
+  @@unique([skawId, pendudukId])
+  @@map("ahli_waris")
+}
+
+model TrackingSkaw {
+  id          Int       @id @default(autoincrement())
+  skawId      Int       @map("skaw_id")
+  tahap       TahapSkaw
+  keterangan  String?
+  waktu       DateTime  @default(now())
+  updatedById Int?      @map("updated_by_id")
+
+  skaw      SuratAhliWaris @relation(fields: [skawId], references: [id], onDelete: Cascade)
+  updatedBy User?          @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([skawId, waktu])
+  @@map("tracking_skaw")
+}
+
+model Kesejahteraan {
+  id                  Int                   @id @default(autoincrement())
+  kodeData            String                @unique @map("kode_data") // e.g., "ST-048"
+  pendudukId          Int                   @map("penduduk_id")       // NFR-04.3: Relasi wajib ke Penduduk
+  kategori            KategoriKesejahteraan
+  status              StatusKesejahteraan   @default(PEMANTAUAN)
+  tanggalPendataan    DateTime              @map("tanggal_pendataan") @db.Date
+  usiaBulan           Int?                  @map("usia_bulan")           // Stunting
+  usiaKehamilanMinggu Int?                  @map("usia_kehamilan_minggu") // Ibu Hamil
+  jenjangTerakhir     String?               @map("jenjang_terakhir")     // Putus Sekolah
+  catatan             String?
+  createdAt           DateTime              @default(now()) @map("created_at")
+  updatedAt           DateTime              @updatedAt @map("updated_at")
+
+  penduduk Penduduk @relation(fields: [pendudukId], references: [id])
+
+  @@index([kategori, status])
+  @@index([pendudukId])
+  @@map("kesejahteraan")
+}
+
+model Umkm {
+  id         Int        @id @default(autoincrement())
+  kodeUmkm   String     @unique @map("kode_umkm") // e.g., "UM-001"
+  namaUsaha  String     @map("nama_usaha")
+  pemilik    String
+  jenisUsaha String     @map("jenis_usaha")       // Kuliner, Kerajinan, Jasa, Ritel, dll.
+  nib        String?
+  noKontak   String?    @map("no_kontak")
+  status     StatusUmkm @default(AKTIF)
+  alamat     String
+  rtRwId     Int        @map("rt_rw_id")
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @updatedAt @map("updated_at")
+
+  rtRw RtRw @relation(fields: [rtRwId], references: [id])
+
+  @@index([jenisUsaha, status])
+  @@index([rtRwId])
+  @@map("umkm")
+}
+
+model Infrastruktur {
+  id                 Int                  @id @default(autoincrement())
+  kodeAset           String               @unique @map("kode_aset") // e.g., "SL-028", "PJ-012", "CC-005"
+  jenis              JenisInfrastruktur
+  namaAset           String               @map("nama_aset")
+  alamat             String
+  rtRwId             Int                  @map("rt_rw_id")
+  latitude           Decimal?             @db.Decimal(10, 7)
+  longitude          Decimal?             @db.Decimal(10, 7)
+  kondisi            KondisiInfrastruktur @default(BAIK)
+  penanggungJawab    String?              @map("penanggung_jawab")
+  noTelpPic          String?              @map("no_telp_pic")
+  panjangMeter       Decimal?             @map("panjang_meter") @db.Decimal(8, 2) // Saluran
+  lebarMeter         Decimal?             @map("lebar_meter") @db.Decimal(8, 2)   // Saluran
+  tanggalPengadaan   DateTime?            @map("tanggal_pengadaan") @db.Date
+  tanggalPemeriksaan DateTime?            @map("tanggal_pemeriksaan") @db.Date
+  catatan            String?
+  createdAt          DateTime             @default(now()) @map("created_at")
+  updatedAt          DateTime             @updatedAt @map("updated_at")
+
+  rtRw    RtRw      @relation(fields: [rtRwId], references: [id])
+  dokumen Dokumen[]
+
+  @@index([jenis, kondisi])
+  @@index([rtRwId])
+  @@map("infrastruktur")
+}
+
+model Dokumen {
+  id                Int                      @id @default(autoincrement())
+  moduleType        String                   @map("module_type") // SURAT | SKAW | PEGAWAI | DIKLAT | INFRASTRUKTUR
+  jenisDokumen      String?                  @map("jenis_dokumen") // e.g., "KTP", "KK", "AKTA_KEMATIAN", "ID_CARD", "SERTIFIKAT", "FOTO_ASET"
+  statusKelengkapan StatusKelengkapanDokumen @default(DITERIMA) @map("status_kelengkapan")
+  namaFile          String                   @map("nama_file")
+  storageKey        String                   @unique @map("storage_key")
+  mimeType          String                   @map("mime_type")
+  sizeBytes         Int                      @map("size_bytes")
+
+  suratId         Int? @map("surat_id")
+  skawId          Int? @map("skaw_id")
+  pegawaiId       Int? @map("pegawai_id")
+  diklatId        Int? @map("diklat_id")
+  infrastrukturId Int? @map("infrastruktur_id")
+
+  uploadedAt DateTime @default(now()) @map("uploaded_at")
+
+  surat         Surat?          @relation(fields: [suratId], references: [id], onDelete: Cascade)
+  skaw          SuratAhliWaris? @relation(fields: [skawId], references: [id], onDelete: Cascade)
+  pegawai       Pegawai?        @relation(fields: [pegawaiId], references: [id], onDelete: Cascade)
+  diklat        Diklat?         @relation(fields: [diklatId], references: [id], onDelete: Cascade)
+  infrastruktur Infrastruktur?  @relation(fields: [infrastrukturId], references: [id], onDelete: Cascade)
+
+  @@index([suratId])
+  @@index([skawId])
+  @@index([pegawaiId])
+  @@index([diklatId])
+  @@index([infrastrukturId])
+  @@map("dokumen")
+}

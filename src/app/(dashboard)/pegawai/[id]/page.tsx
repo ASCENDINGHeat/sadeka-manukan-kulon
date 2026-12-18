@@ -1,0 +1,517 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { ArrowLeft, Award, Plus, Trash2, Upload } from "lucide-react";
+import { RequiredLabel } from "@/components/common/RequiredLabel";
+import { FileUploadField } from "@/components/files/FileUploadField";
+import { FilePreviewLink } from "@/components/files/FilePreviewLink";
+
+interface DokumenItem {
+  id: number;
+  jenisDokumen: string | null;
+  namaFile: string;
+  sizeBytes: number;
+  uploadedAt: string;
+}
+
+interface DiklatItem {
+  id: number;
+  namaDiklat: string;
+  tanggalDiklat: string;
+  penyelenggara: string | null;
+  keterangan: string | null;
+  dokumen: DokumenItem[];
+}
+
+interface PegawaiDetail {
+  id: number;
+  nip: string;
+  nama: string;
+  jabatan: string;
+  penempatan: string | null;
+  statusKepegawaian: "ASN" | "PPPK";
+  statusAktif: "AKTIF" | "CUTI" | "NONAKTIF";
+  emailDinas: string | null;
+  emailPribadi: string | null;
+  noTelepon: string | null;
+  alamatDomisili: string | null;
+  catatan: string | null;
+  diklat: DiklatItem[];
+  dokumen: DokumenItem[];
+}
+
+export default function PegawaiDetailPage() {
+  const params = useParams<{ id: string }>();
+  const id = params?.id;
+
+  const [data, setData] = useState<PegawaiDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  // Add diklat state
+  const [diklatForm, setDiklatForm] = useState({
+    namaDiklat: "",
+    tanggalDiklat: "",
+    penyelenggara: "",
+    keterangan: "",
+  });
+  const [diklatFile, setDiklatFile] = useState<File | null>(null);
+  const [addingDiklat, setAddingDiklat] = useState(false);
+
+  // Upload supporting doc state
+  const [docJenis, setDocJenis] = useState("SK_PENGANGKATAN");
+  const [docFile, setDocFile] = useState<File | null>(null);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+
+  const loadDetail = useCallback(async () => {
+    if (!id) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/pegawai/${id}`, { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error?.message ?? "Gagal memuat detail.");
+      setData(json.data);
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Gagal memuat detail pegawai.",
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    loadDetail();
+  }, [loadDetail]);
+
+  async function handleAddDiklat(e: React.FormEvent) {
+    e.preventDefault();
+    if (!data) return;
+    setAddingDiklat(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/pegawai/${data.id}/diklat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(diklatForm),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.error?.message ?? "Gagal menambahkan diklat.");
+      }
+
+      const createdDiklatId = json.data?.id;
+      if (diklatFile && createdDiklatId) {
+        const fd = new FormData();
+        fd.append("file", diklatFile);
+        fd.append("moduleType", "DIKLAT");
+        fd.append("entityId", String(createdDiklatId));
+        fd.append("jenisDokumen", "SERTIFIKAT");
+        const upRes = await fetch("/api/files/upload", {
+          method: "POST",
+          body: fd,
+        });
+        if (!upRes.ok) {
+          const upJson = await upRes.json().catch(() => ({}));
+          throw new Error(
+            upJson?.error?.message ?? "Diklat tersimpan, tetapi sertifikat gagal diunggah."
+          );
+        }
+      }
+
+      setDiklatForm({
+        namaDiklat: "",
+        tanggalDiklat: "",
+        penyelenggara: "",
+        keterangan: "",
+      });
+      setDiklatFile(null);
+      setFeedback({ type: "success", text: "Riwayat diklat berhasil ditambahkan." });
+      loadDetail();
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Terjadi kesalahan.",
+      });
+    } finally {
+      setAddingDiklat(false);
+    }
+  }
+
+  async function handleDeleteDiklat(diklatId: number) {
+    if (!data) return;
+    setFeedback(null);
+    const res = await fetch(`/api/pegawai/${data.id}/diklat/${diklatId}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setFeedback({ type: "success", text: "Riwayat diklat berhasil dihapus." });
+      loadDetail();
+    } else {
+      const json = await res.json().catch(() => ({}));
+      setFeedback({
+        type: "error",
+        text: json?.error?.message ?? "Gagal menghapus riwayat diklat.",
+      });
+    }
+  }
+
+  async function handleUploadDoc(e: React.FormEvent) {
+    e.preventDefault();
+    if (!data || !docFile) return;
+    setUploadingDoc(true);
+    setFeedback(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", docFile);
+      fd.append("moduleType", "PEGAWAI");
+      fd.append("entityId", String(data.id));
+      fd.append("jenisDokumen", docJenis);
+
+      const res = await fetch("/api/files/upload", { method: "POST", body: fd });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.error?.message ?? "Gagal mengunggah dokumen.");
+      }
+      setDocFile(null);
+      setFeedback({ type: "success", text: "Dokumen pegawai berhasil diunggah." });
+      loadDetail();
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err instanceof Error ? err.message : "Gagal mengunggah dokumen.",
+      });
+    } finally {
+      setUploadingDoc(false);
+    }
+  }
+
+  async function handleDeleteFile(fileId: number) {
+    setFeedback(null);
+    const res = await fetch(`/api/files/${fileId}`, { method: "DELETE" });
+    if (res.ok) {
+      setFeedback({ type: "success", text: "Berkas berhasil dihapus." });
+      loadDetail();
+    }
+  }
+
+  if (loading) {
+    return <p className="text-sm text-gray-500">Memuat detail pegawai...</p>;
+  }
+
+  if (!data) {
+    return (
+      <div className="space-y-4">
+        <Link
+          href="/pegawai"
+          className="inline-flex items-center gap-1.5 text-sm text-blue-700 hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" /> Kembali ke Data Pegawai
+        </Link>
+        <p className="text-sm text-red-600">Data pegawai tidak ditemukan.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <Link
+            href="/pegawai"
+            className="inline-flex items-center gap-1.5 text-sm text-blue-700 hover:underline mb-2"
+          >
+            <ArrowLeft className="h-4 w-4" /> Kembali ke Data Pegawai
+          </Link>
+          <h1 className="text-2xl font-bold text-gray-900">{data.nama}</h1>
+          <p className="text-sm text-gray-600 font-mono mt-0.5">NIP: {data.nip}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
+            {data.statusKepegawaian}
+          </span>
+          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+            {data.statusAktif}
+          </span>
+        </div>
+      </div>
+
+      {feedback && (
+        <div
+          className={`rounded-lg border px-4 py-3 text-sm ${
+            feedback.type === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-red-200 bg-red-50 text-red-700"
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+
+      {/* Biodata */}
+      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <h2 className="text-base font-semibold text-gray-900 mb-4">
+          Biodata & Kepegawaian
+        </h2>
+        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+          <div>
+            <dt className="text-gray-500">Jabatan</dt>
+            <dd className="font-medium text-gray-900 mt-0.5">{data.jabatan}</dd>
+          </div>
+          <div>
+            <dt className="text-gray-500">Penempatan / Seksi</dt>
+            <dd className="font-medium text-gray-900 mt-0.5">
+              {data.penempatan ?? "-"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-gray-500">No. Telepon</dt>
+            <dd className="font-medium text-gray-900 mt-0.5">
+              {data.noTelepon ?? "-"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-gray-500">Email Dinas</dt>
+            <dd className="font-medium text-gray-900 mt-0.5">
+              {data.emailDinas ?? "-"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-gray-500">Email Pribadi</dt>
+            <dd className="font-medium text-gray-900 mt-0.5">
+              {data.emailPribadi ?? "-"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-gray-500">Alamat Domisili</dt>
+            <dd className="font-medium text-gray-900 mt-0.5">
+              {data.alamatDomisili ?? "-"}
+            </dd>
+          </div>
+        </dl>
+        {data.catatan && (
+          <div className="mt-4 pt-4 border-t border-gray-100 text-sm">
+            <p className="text-gray-500">Catatan</p>
+            <p className="text-gray-800 mt-0.5">{data.catatan}</p>
+          </div>
+        )}
+      </div>
+
+      {/* Riwayat Diklat */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+          <div className="flex items-center gap-2">
+            <Award className="h-5 w-5 text-blue-700" />
+            <h2 className="text-base font-semibold text-gray-900">
+              Riwayat Diklat ({data.diklat.length})
+            </h2>
+          </div>
+
+          {data.diklat.length === 0 ? (
+            <p className="text-sm text-gray-500">
+              Belum ada riwayat diklat tercatat.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {data.diklat.map((dk) => (
+                <div
+                  key={dk.id}
+                  className="rounded-lg border border-gray-200 p-4 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-gray-900 text-sm">
+                        {dk.namaDiklat}
+                      </p>
+                      <p className="text-xs text-gray-500 mt-0.5">
+                        {dk.tanggalDiklat.slice(0, 10)}
+                        {dk.penyelenggara ? ` • ${dk.penyelenggara}` : ""}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDiklat(dk.id)}
+                      className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                      title="Hapus Diklat"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  {dk.keterangan && (
+                    <p className="text-xs text-gray-600">{dk.keterangan}</p>
+                  )}
+                  {dk.dokumen.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {dk.dokumen.map((file) => (
+                        <FilePreviewLink
+                          key={file.id}
+                          documentId={file.id}
+                          fileName={file.namaFile}
+                          sizeBytes={file.sizeBytes}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+          <h3 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-1.5">
+            <Plus className="h-4 w-4 text-blue-700" />
+            Tambah Riwayat Diklat
+          </h3>
+          <form onSubmit={handleAddDiklat} className="space-y-3">
+            <div>
+              <RequiredLabel required>Nama Diklat</RequiredLabel>
+              <input
+                type="text"
+                required
+                value={diklatForm.namaDiklat}
+                onChange={(e) =>
+                  setDiklatForm({ ...diklatForm, namaDiklat: e.target.value })
+                }
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <RequiredLabel required>Tanggal Diklat</RequiredLabel>
+              <input
+                type="date"
+                required
+                value={diklatForm.tanggalDiklat}
+                onChange={(e) =>
+                  setDiklatForm({ ...diklatForm, tanggalDiklat: e.target.value })
+                }
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <RequiredLabel>Penyelenggara</RequiredLabel>
+              <input
+                type="text"
+                value={diklatForm.penyelenggara}
+                onChange={(e) =>
+                  setDiklatForm({ ...diklatForm, penyelenggara: e.target.value })
+                }
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <RequiredLabel>Keterangan</RequiredLabel>
+              <input
+                type="text"
+                value={diklatForm.keterangan}
+                onChange={(e) =>
+                  setDiklatForm({ ...diklatForm, keterangan: e.target.value })
+                }
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <FileUploadField
+              label="Sertifikat Diklat (PDF/Foto)"
+              accept="application/pdf,image/jpeg,image/png"
+              helperText="PDF, JPG, atau PNG (maks. 10 MB)"
+              file={diklatFile}
+              onChange={setDiklatFile}
+            />
+            <button
+              type="submit"
+              disabled={addingDiklat}
+              className="w-full rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+            >
+              {addingDiklat ? "Menyimpan..." : "Simpan Diklat"}
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {/* Dokumen Pendukung Pegawai */}
+      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+        <h2 className="text-base font-semibold text-gray-900">
+          Dokumen Pendukung Pegawai ({data.dokumen.length})
+        </h2>
+
+        {data.dokumen.length === 0 ? (
+          <p className="text-sm text-gray-500">
+            Belum ada dokumen pendukung yang diunggah.
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-3">
+            {data.dokumen.map((file) => (
+              <div
+                key={file.id}
+                className="flex items-center gap-2 rounded-lg border border-gray-200 p-2 bg-gray-50"
+              >
+                <span className="rounded bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-800">
+                  {file.jenisDokumen ?? "DOKUMEN"}
+                </span>
+                <FilePreviewLink
+                  documentId={file.id}
+                  fileName={file.namaFile}
+                  sizeBytes={file.sizeBytes}
+                />
+                <button
+                  type="button"
+                  onClick={() => handleDeleteFile(file.id)}
+                  className="rounded p-1 text-red-600 hover:bg-red-50"
+                  title="Hapus berkas"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <form
+          onSubmit={handleUploadDoc}
+          className="pt-4 border-t border-gray-100 grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
+        >
+          <div>
+            <RequiredLabel required>Jenis Dokumen</RequiredLabel>
+            <select
+              value={docJenis}
+              onChange={(e) => setDocJenis(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+            >
+              <option value="SK_PENGANGKATAN">SK Pengangkatan</option>
+              <option value="ID_CARD">ID Card / Kartu Pegawai</option>
+              <option value="KTP">KTP</option>
+              <option value="IJAZAH">Ijazah</option>
+              <option value="LAINNYA">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <FileUploadField
+              label="Berkas Dokumen"
+              required
+              accept="application/pdf,image/jpeg,image/png"
+              helperText="PDF, JPG, atau PNG (maks. 10 MB)"
+              file={docFile}
+              onChange={setDocFile}
+            />
+          </div>
+          <div>
+            <button
+              type="submit"
+              disabled={!docFile || uploadingDoc}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+            >
+              <Upload className="h-4 w-4" />
+              {uploadingDoc ? "Mengunggah..." : "Unggah Dokumen"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

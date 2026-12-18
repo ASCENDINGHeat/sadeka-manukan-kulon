@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+
+# Environment
+.env
+.env*.local
+
+# Private local storage uploads (never commit user uploads)
+storage/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# TypeScript & Next.js generated files
+*.tsbuildinfo
+next-env.d.ts
+
+# Coverage
+coverage/
+
+# Local reference PDFs
+Dokumen SRS.pdf
+Manajemen Proyek_revisi.pdf
