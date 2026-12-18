@@ -11,7 +11,7 @@ out/
 .env*.local
 
 # Private local storage uploads (never commit user uploads)
-storage/
+/storage/
 
 # Logs & OS
 *.log
