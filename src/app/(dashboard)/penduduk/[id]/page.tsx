@@ -172,7 +172,7 @@ export default function PendudukDetailPage() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+        <div className="lg:col-span-7 surface-card p-6 space-y-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Rincian identitas
@@ -227,7 +227,7 @@ export default function PendudukDetailPage() {
           </dl>
         </div>
 
-        <aside className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
+        <aside className="lg:col-span-5 surface-card p-6 space-y-4">
           <div className="flex items-center gap-2">
             <History className="h-4 w-4 text-[var(--text-secondary)]" />
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -270,7 +270,7 @@ export default function PendudukDetailPage() {
 
       {statusModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-xl overflow-hidden">
+          <div className="dropdown-enter w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)]">
               <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 Ubah Status Penduduk

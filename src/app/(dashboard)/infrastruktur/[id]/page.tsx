@@ -206,7 +206,7 @@ export default function InfrastrukturDetailPage() {
 
       {/* Map + Rincian Aset & Kondisi Terkini */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <section className="lg:col-span-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
+        <section className="lg:col-span-8 surface-card p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -255,7 +255,7 @@ export default function InfrastrukturDetailPage() {
         </section>
 
         <aside className="lg:col-span-4 space-y-4">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
+          <div className="surface-card p-6 space-y-4">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Rincian aset
             </h2>
@@ -315,7 +315,7 @@ export default function InfrastrukturDetailPage() {
             </dl>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-3">
+          <div className="surface-card p-6 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
                 Kondisi terkini
@@ -340,7 +340,7 @@ export default function InfrastrukturDetailPage() {
       </div>
 
       {/* Dokumentasi */}
-      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+      <section className="surface-card p-6 space-y-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
             Dokumentasi
@@ -376,7 +376,7 @@ export default function InfrastrukturDetailPage() {
                 <button
                   type="button"
                   onClick={() => handleDeleteFile(file.id)}
-                  className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)] shrink-0"
+                  className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer transition-colors shrink-0"
                   title="Hapus berkas"
                 >
                   <Trash2 className="h-4 w-4" />

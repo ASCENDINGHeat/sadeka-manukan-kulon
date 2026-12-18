@@ -53,9 +53,10 @@ export function MonthlySuratChart({ data }: MonthlySuratChartProps) {
               contentStyle={{
                 borderRadius: "0.75rem",
                 border: "1px solid var(--border-subtle)",
-                backgroundColor: "var(--bg-canvas)",
+                backgroundColor: "var(--bg-surface)",
                 color: "var(--text-primary)",
                 fontSize: "12px",
+                boxShadow: "var(--shadow-dropdown)",
               }}
             />
             <Bar

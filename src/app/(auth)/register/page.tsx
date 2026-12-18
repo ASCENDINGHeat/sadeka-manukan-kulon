@@ -68,8 +68,8 @@ export default function RegisterPage() {
     <div className="min-h-screen grid lg:grid-cols-2 bg-[var(--bg-canvas)]">
       <AuthBrandPanel />
 
-      <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16">
-        <div className="mx-auto w-full max-w-[380px] space-y-5">
+      <div className="flex flex-col justify-center bg-[var(--bg-surface)] px-6 py-10 sm:px-12 lg:px-16">
+        <div className="page-enter mx-auto w-full max-w-[380px] space-y-5">
           {/* Mobile Brand Header */}
           <div className="lg:hidden flex items-center gap-2.5">
             <div

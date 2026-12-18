@@ -243,7 +243,7 @@ export default function PegawaiDetailPage() {
       )}
 
       {/* Biodata */}
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+      <div className="surface-card p-6 space-y-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
             Biodata &amp; Kepegawaian
@@ -318,7 +318,7 @@ export default function PegawaiDetailPage() {
 
       {/* Riwayat Diklat */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
+        <div className="lg:col-span-7 surface-card p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Award className="h-4 w-4 text-[var(--text-secondary)]" />
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -350,7 +350,7 @@ export default function PegawaiDetailPage() {
                     <button
                       type="button"
                       onClick={() => handleDeleteDiklat(dk.id)}
-                      className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
+                      className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                       title="Hapus Diklat"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -379,7 +379,7 @@ export default function PegawaiDetailPage() {
           )}
         </div>
 
-        <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6">
+        <div className="lg:col-span-5 surface-card p-6">
           <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-4 flex items-center gap-1.5">
             <Plus className="h-4 w-4" />
             <span>Tambah Riwayat Diklat</span>
@@ -450,7 +450,7 @@ export default function PegawaiDetailPage() {
       </div>
 
       {/* Dokumen Pendukung Pegawai */}
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
+      <div className="surface-card p-6 space-y-4">
         <h2 className="text-base font-semibold text-[var(--text-primary)]">
           Dokumen Pendukung Pegawai ({data.dokumen.length})
         </h2>

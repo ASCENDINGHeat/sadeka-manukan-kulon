@@ -71,7 +71,7 @@ export function FileUploadField({
             <button
               type="button"
               onClick={handleClear}
-              className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
+              className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
               aria-label="Hapus berkas"
             >
               <X className="h-4 w-4" />

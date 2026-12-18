@@ -39,7 +39,7 @@ export function FormPageLayout({
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6">
+        <div className="lg:col-span-8 surface-card p-6">
           <div className="mb-5">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               {sectionTitle}
@@ -53,7 +53,7 @@ export function FormPageLayout({
           {children}
         </div>
 
-        <aside className="lg:col-span-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-5 space-y-3">
+        <aside className="lg:col-span-4 lg:sticky lg:top-24 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/90 p-5 space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
             <Info className="h-4 w-4 text-[var(--text-secondary)] shrink-0" />
             <span>{guideTitle}</span>

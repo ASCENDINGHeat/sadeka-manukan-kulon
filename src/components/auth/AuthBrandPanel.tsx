@@ -5,7 +5,11 @@ export function AuthBrandPanel() {
   return (
     <div
       className="hidden lg:flex flex-col justify-between p-12 text-white relative overflow-hidden"
-      style={{ backgroundColor: "var(--sidebar-bg)" }}
+      style={{
+        backgroundColor: "var(--sidebar-bg)",
+        backgroundImage:
+          "radial-gradient(ellipse 80% 60% at 50% 45%, rgba(255, 255, 255, 0.055), transparent 70%)",
+      }}
     >
       {/* Top Institution Identity */}
       <div className="flex items-center gap-3">
@@ -58,7 +62,7 @@ export function AuthBrandPanel() {
               <span className="absolute -top-1 right-0 h-2 w-2 rounded-full bg-white/70" />
             </div>
 
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/25 bg-white/[0.08] text-white shadow-sm">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/25 bg-white/[0.08] text-white shadow-[0_8px_24px_rgba(0,0,0,0.35)]">
               <Archive className="h-7 w-7" />
             </div>
 

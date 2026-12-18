@@ -171,7 +171,7 @@ export default function TambahAhliWarisPage() {
           {heirs.map((heir, idx) => (
             <div
               key={idx}
-              className="grid sm:grid-cols-12 gap-3 items-end rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3"
+              className="grid sm:grid-cols-12 gap-3 items-end rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
             >
               <div className="sm:col-span-7">
                 <PendudukAutocomplete

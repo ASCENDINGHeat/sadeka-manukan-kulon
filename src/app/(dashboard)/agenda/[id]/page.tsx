@@ -116,7 +116,7 @@ export default function AgendaDetailPage() {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-6">
+        <div className="lg:col-span-8 surface-card p-6 space-y-6">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Rincian kegiatan
@@ -172,7 +172,7 @@ export default function AgendaDetailPage() {
         </div>
 
         <aside className="lg:col-span-4 space-y-4">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
+          <div className="surface-card p-6 space-y-4">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Koordinasi kegiatan
             </h2>
@@ -210,7 +210,7 @@ export default function AgendaDetailPage() {
                       className={`rounded-lg px-2.5 py-1.5 text-xs font-medium border transition-colors ${
                         active
                           ? "text-[var(--brand-primary-text)] border-transparent"
-                          : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] cursor-pointer"
                       }`}
                       style={
                         active

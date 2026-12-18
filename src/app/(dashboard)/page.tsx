@@ -201,7 +201,7 @@ export default function DashboardHomePage() {
         subtitle="Pantau data administrasi dan agenda terbaru dalam satu tempat."
         action={
           todayLabel ? (
-            <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)]">
+            <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] shadow-2xs">
               <Calendar className="h-3.5 w-3.5 text-[var(--text-muted)]" />
               <span className="capitalize">{todayLabel}</span>
             </div>
@@ -223,15 +223,19 @@ export default function DashboardHomePage() {
             <Link
               key={card.label}
               href={card.href}
-              className="group rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-canvas)]"
+              className="group surface-card-interactive p-4"
             >
               <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
-                <Icon className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
+                <Icon className="h-3.5 w-3.5 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] transition-colors shrink-0" />
                 <span className="truncate">{card.label}</span>
               </div>
-              <p className="mt-3 text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--text-primary)] tabular-nums leading-none">
-                {loading ? "—" : card.value.toLocaleString("id-ID")}
-              </p>
+              {loading ? (
+                <div className="mt-3 skeleton-bar h-7 w-14" />
+              ) : (
+                <p className="mt-3 text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--text-primary)] tabular-nums leading-none">
+                  {card.value.toLocaleString("id-ID")}
+                </p>
+              )}
               <p className="mt-2.5 text-[11px] text-[var(--text-muted)] truncate">
                 {card.caption}
               </p>
@@ -243,7 +247,7 @@ export default function DashboardHomePage() {
       {/* Main Content: Agenda Terbaru + Aktivitas Surat */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Agenda Terbaru */}
-        <section className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6">
+        <section className="lg:col-span-7 surface-card p-6">
           <div className="flex items-start justify-between gap-3 mb-5">
             <div>
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -263,8 +267,22 @@ export default function DashboardHomePage() {
           </div>
 
           {loading ? (
-            <div className="py-12 text-center text-sm text-[var(--text-muted)]">
-              Memuat agenda...
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div
+                  key={`ag-skel-${i}`}
+                  className="flex items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0"
+                >
+                  <div className="flex items-center gap-3.5 flex-1">
+                    <div className="skeleton-bar h-11 w-11 rounded-lg shrink-0" />
+                    <div className="space-y-2 flex-1">
+                      <div className="skeleton-bar h-4 w-3/5" />
+                      <div className="skeleton-bar h-3 w-2/5" />
+                    </div>
+                  </div>
+                  <div className="skeleton-bar h-5 w-20 rounded-full shrink-0" />
+                </div>
+              ))}
             </div>
           ) : !summary || summary.latestAgendas.length === 0 ? (
             <div className="py-12 text-center text-sm text-[var(--text-muted)]">
@@ -291,7 +309,7 @@ export default function DashboardHomePage() {
                   <Link
                     key={ag.id}
                     href={`/agenda/${ag.id}`}
-                    className="flex items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0 group"
+                    className="-mx-2 flex items-center justify-between gap-4 rounded-lg px-2 py-3 first:mt-0 last:mb-0 hover:bg-[var(--bg-subtle)]/70 transition-colors group"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-center">
@@ -322,7 +340,7 @@ export default function DashboardHomePage() {
         </section>
 
         {/* Right: Aktivitas Surat */}
-        <section className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+        <section className="lg:col-span-5 surface-card p-6 space-y-5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -335,7 +353,7 @@ export default function DashboardHomePage() {
             <select
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--brand-primary)]"
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] focus:outline-none focus:border-[var(--brand-primary)] cursor-pointer transition-colors"
               aria-label="Pilih Tahun"
             >
               {yearOptions.map((y) => (
@@ -347,8 +365,14 @@ export default function DashboardHomePage() {
           </div>
 
           {loading ? (
-            <div className="h-60 flex items-center justify-center text-sm text-[var(--text-muted)]">
-              Memuat grafik persuratan...
+            <div className="h-60 flex items-end justify-between gap-2 px-2 pt-6 pb-2">
+              {[42, 68, 52, 85, 60, 74, 48, 90, 64, 55, 72, 46].map((h, i) => (
+                <div
+                  key={`bar-skel-${i}`}
+                  className="skeleton-bar flex-1"
+                  style={{ height: `${h}%` }}
+                />
+              ))}
             </div>
           ) : (
             <MonthlySuratChart data={summary?.monthlySurat ?? []} />
@@ -372,7 +396,7 @@ export default function DashboardHomePage() {
               <Link
                 key={item.title}
                 href={item.href}
-                className="group flex items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/60 transition-colors"
+                className="group surface-card-interactive flex items-center justify-between gap-4 p-4"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]">

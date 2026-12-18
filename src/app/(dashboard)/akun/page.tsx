@@ -372,7 +372,7 @@ export default function AkunPegawaiPage() {
       {/* Create Modal */}
       {createOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-xl overflow-hidden">
+          <div className="dropdown-enter w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)]">
               <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 Tambah Akun Pegawai
@@ -488,7 +488,7 @@ export default function AkunPegawaiPage() {
       {/* Reset Password Modal */}
       {resetTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-xl overflow-hidden">
+          <div className="dropdown-enter w-full max-w-sm rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)]">
               <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 Reset Kata Sandi

@@ -103,7 +103,7 @@ export default function KesejahteraanDetailPage() {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+        <div className="lg:col-span-7 surface-card p-6 space-y-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Identitas penduduk (lengkap)
@@ -153,7 +153,7 @@ export default function KesejahteraanDetailPage() {
           </dl>
         </div>
 
-        <aside className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+        <aside className="lg:col-span-5 surface-card p-6 space-y-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Rincian program

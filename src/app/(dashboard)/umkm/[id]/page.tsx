@@ -79,7 +79,7 @@ export default function UmkmDetailPage() {
         }
       />
 
-      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+      <div className="surface-card p-6 space-y-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
             Informasi usaha

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Inbox } from "lucide-react";
 
 export interface DataTableColumn<T> {
   key: string;
@@ -48,10 +48,10 @@ export function DataTable<T>({
   const visiblePages = getVisiblePages(page, Math.max(1, totalPages));
 
   return (
-    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] overflow-hidden">
+    <div className="surface-card overflow-hidden">
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-[var(--border-subtle)] text-sm">
-          <thead className="bg-[var(--bg-subtle)]">
+          <thead className="bg-[var(--bg-subtle)]/80">
             <tr>
               {columns.map((col) => (
                 <th
@@ -66,30 +66,52 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--border-subtle)] bg-[var(--bg-canvas)]">
+          <tbody className="divide-y divide-[var(--border-subtle)] bg-[var(--bg-surface)]">
             {loading ? (
-              <tr>
-                <td
-                  colSpan={columns.length}
-                  className="px-4 py-12 text-center text-sm text-[var(--text-muted)]"
-                >
-                  Memuat data...
-                </td>
-              </tr>
+              Array.from({ length: 5 }).map((_, rowIdx) => (
+                <tr key={`skeleton-${rowIdx}`}>
+                  {columns.map((col, colIdx) => (
+                    <td
+                      key={`skeleton-${rowIdx}-${col.key}`}
+                      className={`px-4 py-3.5 align-middle ${col.className ?? ""}`}
+                    >
+                      <div
+                        className="skeleton-bar h-4"
+                        style={{
+                          width: `${
+                            colIdx === 0
+                              ? 72
+                              : colIdx === columns.length - 1
+                              ? 48
+                              : 52 + ((rowIdx * 17 + colIdx * 23) % 35)
+                          }%`,
+                        }}
+                      />
+                    </td>
+                  ))}
+                </tr>
+              ))
             ) : rows.length === 0 ? (
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-4 py-12 text-center text-sm text-[var(--text-muted)]"
+                  className="px-4 py-14 text-center"
                 >
-                  {emptyMessage}
+                  <div className="mx-auto flex flex-col items-center gap-2.5 max-w-xs">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)]">
+                      <Inbox className="h-4 w-4" />
+                    </div>
+                    <p className="text-sm text-[var(--text-muted)]">
+                      {emptyMessage}
+                    </p>
+                  </div>
                 </td>
               </tr>
             ) : (
               rows.map((row) => (
                 <tr
                   key={rowKey(row)}
-                  className="hover:bg-[var(--bg-subtle)]/70 transition-colors"
+                  className="hover:bg-[var(--bg-subtle)]/65 transition-colors"
                 >
                   {columns.map((col) => (
                     <td
@@ -109,7 +131,7 @@ export function DataTable<T>({
       </div>
 
       {(total !== undefined || (onPageChange && totalPages > 1)) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-xs text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-xs text-[var(--text-muted)]">
           <div className="tabular-nums">
             {total !== undefined ? (
               total > 0 ? (
@@ -129,7 +151,7 @@ export function DataTable<T>({
                 disabled={page <= 1}
                 onClick={() => onPageChange(page - 1)}
                 aria-label="Halaman sebelumnya"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
@@ -144,7 +166,7 @@ export function DataTable<T>({
                     className={`inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-medium tabular-nums transition-colors ${
                       isActive
                         ? "text-[var(--brand-primary-text)]"
-                        : "border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                        : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] cursor-pointer"
                     }`}
                     style={
                       isActive
@@ -162,7 +184,7 @@ export function DataTable<T>({
                 disabled={page >= totalPages}
                 onClick={() => onPageChange(page + 1)}
                 aria-label="Halaman berikutnya"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:border-[var(--border-strong)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>

@@ -81,15 +81,15 @@ export function H1ReminderModal({ userId }: H1ReminderModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="h1-reminder-title"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] shadow-xl overflow-hidden">
+      <div className="dropdown-enter w-full max-w-lg rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-xl overflow-hidden">
         <div className="flex items-center justify-between px-6 py-4 bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]">
               <Bell className="h-4 w-4" />
             </div>
             <div>
@@ -107,7 +107,7 @@ export function H1ReminderModal({ userId }: H1ReminderModalProps) {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
+            className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
             aria-label="Tutup"
           >
             <X className="h-4 w-4" />
