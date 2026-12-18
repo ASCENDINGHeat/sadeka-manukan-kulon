@@ -1,9 +1,10 @@
 "use client";
 
 import React, { Suspense, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Building2, Eye, EyeOff, Lock, User } from "lucide-react";
-import { RequiredLabel } from "@/components/common/RequiredLabel";
+import { Eye, EyeOff, Landmark } from "lucide-react";
+import { AuthBrandPanel } from "@/components/auth/AuthBrandPanel";
 
 function LoginForm() {
   const router = useRouter();
@@ -31,7 +32,9 @@ function LoginForm() {
 
       const json = await res.json();
       if (!res.ok) {
-        setError(json?.error?.message || "Gagal masuk. Periksa kembali data Anda.");
+        setError(
+          json?.error?.message || "Gagal masuk. Periksa kembali data Anda."
+        );
         return;
       }
 
@@ -46,54 +49,38 @@ function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-white">
-      {/* Left Identity Panel */}
-      <div className="hidden lg:flex flex-col justify-between bg-slate-900 p-12 text-white">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600">
-            <Building2 className="h-6 w-6 text-white" />
-          </div>
-          <div>
-            <p className="text-lg font-bold tracking-wide">SADEKA</p>
-            <p className="text-xs text-slate-400">
-              Sistem Arsip &amp; Pendataan Kelurahan
-            </p>
-          </div>
-        </div>
+    <div className="min-h-screen grid lg:grid-cols-2 bg-[var(--bg-canvas)]">
+      <AuthBrandPanel />
 
-        <div className="space-y-4 max-w-md">
-          <h1 className="text-3xl font-bold leading-tight">
-            Kelurahan Manukan Kulon
-          </h1>
-          <p className="text-sm text-slate-300 leading-relaxed">
-            Kecamatan Tandes, Kota Surabaya. Portal internal terpadu untuk
-            pengelolaan agenda, surat menyurat, kepegawaian, kependudukan,
-            SKAW, kesejahteraan, UMKM, dan infrastruktur wilayah.
-          </p>
-        </div>
-
-        <p className="text-xs text-slate-500">
-          Akses khusus pegawai internal Kelurahan Manukan Kulon.
-        </p>
-      </div>
-
-      {/* Right Login Form */}
       <div className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-16">
-        <div className="mx-auto w-full max-w-sm space-y-6">
+        <div className="mx-auto w-full max-w-[380px] space-y-6">
+          {/* Mobile Brand Header */}
           <div className="lg:hidden flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white">
-              <Building2 className="h-5 w-5" />
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-white"
+              style={{ backgroundColor: "var(--sidebar-bg)" }}
+            >
+              <Landmark className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-bold text-gray-900">SADEKA</p>
-              <p className="text-xs text-gray-500">Kelurahan Manukan Kulon</p>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                Kelurahan Manukan Kulon
+              </p>
+              <p className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                Kota Surabaya
+              </p>
             </div>
           </div>
 
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">Masuk ke Sistem</h2>
-            <p className="mt-1 text-sm text-gray-600">
-              Gunakan email kedinasan atau username pegawai Anda.
+            <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[var(--text-muted)]">
+              Akses Pegawai / Masuk
+            </p>
+            <h2 className="mt-1.5 text-[28px] font-bold tracking-tight text-[var(--text-primary)]">
+              Masuk ke sistem
+            </h2>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              Gunakan akun kedinasan untuk membuka ruang kerja.
             </p>
           </div>
 
@@ -105,28 +92,32 @@ function LoginForm() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <RequiredLabel htmlFor="identifier">
-                Email Kedinasan atau Username
-              </RequiredLabel>
-              <div className="relative">
-                <User className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <input
-                  id="identifier"
-                  type="text"
-                  autoComplete="username"
-                  required
-                  value={identifier}
-                  onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="nama@manukankulon.surabaya.go.id"
-                  className="w-full rounded-lg border border-gray-300 bg-white pl-9 pr-3 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
-                />
-              </div>
+              <label
+                htmlFor="identifier"
+                className="mb-1.5 block text-xs font-semibold text-[var(--text-primary)]"
+              >
+                Email kedinasan <span className="text-[var(--text-primary)]">*</span>
+              </label>
+              <input
+                id="identifier"
+                type="text"
+                autoComplete="username"
+                required
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="nama@instansi.go.id"
+                className="input-field"
+              />
             </div>
 
             <div>
-              <RequiredLabel htmlFor="password">Kata Sandi</RequiredLabel>
+              <label
+                htmlFor="password"
+                className="mb-1.5 block text-xs font-semibold text-[var(--text-primary)]"
+              >
+                Kata sandi <span className="text-[var(--text-primary)]">*</span>
+              </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -135,13 +126,17 @@ function LoginForm() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan kata sandi"
-                  className="w-full rounded-lg border border-gray-300 bg-white pl-9 pr-10 py-2 text-sm text-gray-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="input-field pr-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-600"
-                  aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  aria-label={
+                    showPassword
+                      ? "Sembunyikan kata sandi"
+                      : "Tampilkan kata sandi"
+                  }
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" />
@@ -152,30 +147,33 @@ function LoginForm() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
-              <label className="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-600"
-                />
-                Ingat saya di perangkat ini
-              </label>
-            </div>
+            <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--brand-primary)]"
+              />
+              <span>Ingat saya di perangkat ini</span>
+            </label>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/20 disabled:opacity-50"
+              className="btn-primary w-full py-2.5"
             >
               {submitting ? "Memproses..." : "Masuk"}
             </button>
           </form>
 
-          <p className="text-xs text-gray-500 text-center">
-            Belum punya akun? Minta rekan pegawai yang sudah masuk untuk
-            membuatkan akun melalui menu <strong>Akun Pegawai</strong>.
+          <p className="text-xs text-[var(--text-secondary)] text-center">
+            Belum punya akun?{" "}
+            <Link
+              href="/register"
+              className="font-semibold text-[var(--text-primary)] underline underline-offset-4 hover:opacity-80"
+            >
+              Daftar akun
+            </Link>
           </p>
         </div>
       </div>
@@ -185,7 +183,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[var(--bg-canvas)]" />}>
       <LoginForm />
     </Suspense>
   );

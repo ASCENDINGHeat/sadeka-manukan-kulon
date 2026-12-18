@@ -25,6 +25,7 @@ next-env.d.ts
 # Coverage
 coverage/
 
-# Local reference PDFs
+# Local reference PDFs & UI mockups
 Dokumen SRS.pdf
 Manajemen Proyek_revisi.pdf
+docs/ui-mockup/

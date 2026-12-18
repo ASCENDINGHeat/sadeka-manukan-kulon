@@ -2,68 +2,63 @@ export interface NavItem {
   label: string;
   href: string;
   icon:
-    | "LayoutDashboard"
+    | "LayoutGrid"
     | "Calendar"
     | "Mail"
-    | "UserCheck"
     | "Users"
-    | "FileCheck"
-    | "HeartHandshake"
+    | "Home"
+    | "FileText"
+    | "Heart"
     | "Store"
-    | "Building2"
-    | "ShieldCheck";
+    | "MapPin";
 }
 
 export interface NavGroup {
-  title: string;
+  title?: string;
   items: NavItem[];
 }
 
 export const SIDEBAR_NAV_GROUPS: NavGroup[] = [
   {
-    title: "Utama",
-    items: [
-      { label: "Dashboard", href: "/", icon: "LayoutDashboard" },
-    ],
+    items: [{ label: "Dashboard", href: "/", icon: "LayoutGrid" }],
   },
   {
-    title: "Sekretariat",
+    title: "SEKRETARIAT",
     items: [
-      { label: "Agenda & Pengingat", href: "/agenda", icon: "Calendar" },
+      { label: "Agenda Kegiatan", href: "/agenda", icon: "Calendar" },
       { label: "Pengelolaan Surat", href: "/surat", icon: "Mail" },
-      { label: "Data Pegawai", href: "/pegawai", icon: "UserCheck" },
+      { label: "Data Pegawai", href: "/pegawai", icon: "Users" },
     ],
   },
   {
-    title: "Pemerintahan & Layanan",
+    title: "PEMERINTAHAN DAN PELAYANAN PUBLIK",
     items: [
-      { label: "Data Penduduk", href: "/penduduk", icon: "Users" },
-      { label: "Ahli Waris (SKAW)", href: "/ahli-waris", icon: "FileCheck" },
+      { label: "Data Penduduk", href: "/penduduk", icon: "Home" },
+      {
+        label: "Surat Keterangan Ahli Waris",
+        href: "/ahli-waris",
+        icon: "FileText",
+      },
     ],
   },
   {
-    title: "Kesejahteraan & Ekonomi",
+    title: "KESEJAHTERAAN RAKYAT DAN PEREKONOMIAN",
     items: [
-      { label: "Data Kesejahteraan", href: "/kesejahteraan", icon: "HeartHandshake" },
+      { label: "Data Kesejahteraan", href: "/kesejahteraan", icon: "Heart" },
       { label: "Data UMKM", href: "/umkm", icon: "Store" },
     ],
   },
   {
-    title: "Trantib & Pembangunan",
+    title: "KETENTERAMAN, KETERTIBAN, DAN PEMBANGUNAN",
     items: [
-      { label: "Data Infrastruktur", href: "/infrastruktur", icon: "Building2" },
-    ],
-  },
-  {
-    title: "Pengaturan",
-    items: [
-      { label: "Akun Pegawai", href: "/akun", icon: "ShieldCheck" },
+      { label: "Data Infrastruktur", href: "/infrastruktur", icon: "MapPin" },
     ],
   },
 ];
 
 export function resolvePageTitle(pathname: string): string {
   if (pathname === "/") return "Dashboard";
+  if (pathname.startsWith("/akun")) return "Akun Pegawai";
   for (const group of SIDEBAR_NAV_GROUPS) {
     for (const item of group.items) {
       if (item.href !== "/" && pathname.startsWith(item.href)) {
@@ -71,5 +66,5 @@ export function resolvePageTitle(pathname: string): string {
       }
     }
   }
-  return "SADEKA";
+  return "Dashboard";
 }

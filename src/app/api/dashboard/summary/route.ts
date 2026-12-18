@@ -26,7 +26,9 @@ export async function GET(request: NextRequest) {
     }
 
     const currentYear = new Date().getFullYear();
-    const rawYear = Number(request.nextUrl.searchParams.get("year") ?? currentYear);
+    const rawYear = Number(
+      request.nextUrl.searchParams.get("year") ?? currentYear
+    );
     const year =
       Number.isInteger(rawYear) && rawYear >= 2000 && rawYear <= 2100
         ? rawYear
@@ -37,7 +39,9 @@ export async function GET(request: NextRequest) {
 
     const [
       totalPenduduk,
+      totalPegawai,
       totalSuratMasuk,
+      totalSuratKeluar,
       totalUmkm,
       totalAgenda,
       latestAgendas,
@@ -46,12 +50,13 @@ export async function GET(request: NextRequest) {
       prisma.penduduk.count({
         where: { statusPenduduk: { in: ["TETAP", "SEMENTARA"] } },
       }),
+      prisma.pegawai.count(),
       prisma.surat.count({ where: { jenis: "MASUK" } }),
+      prisma.surat.count({ where: { jenis: "KELUAR" } }),
       prisma.umkm.count({ where: { status: "AKTIF" } }),
-      prisma.agenda.count({ where: { status: "TERJADWAL" } }),
+      prisma.agenda.count(),
       prisma.agenda.findMany({
-        orderBy: [{ tanggal: "asc" }, { jam: "asc" }],
-        where: { status: "TERJADWAL" },
+        orderBy: [{ tanggal: "desc" }, { jam: "asc" }],
         take: 4,
       }),
       prisma.surat.findMany({
@@ -90,7 +95,9 @@ export async function GET(request: NextRequest) {
       year,
       counts: {
         totalPenduduk,
+        totalPegawai,
         totalSuratMasuk,
+        totalSuratKeluar,
         totalUmkm,
         totalAgenda,
       },

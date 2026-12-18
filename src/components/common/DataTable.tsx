@@ -18,8 +18,17 @@ interface DataTableProps<T> {
   emptyMessage?: string;
   total?: number;
   page?: number;
+  limit?: number;
   totalPages?: number;
   onPageChange?: (page: number) => void;
+}
+
+function getVisiblePages(current: number, total: number): number[] {
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const start = Math.max(1, Math.min(current - 2, total - 4));
+  return Array.from({ length: 5 }, (_, i) => start + i);
 }
 
 export function DataTable<T>({
@@ -30,20 +39,25 @@ export function DataTable<T>({
   emptyMessage = "Belum ada data untuk ditampilkan.",
   total,
   page = 1,
+  limit = 10,
   totalPages = 1,
   onPageChange,
 }: DataTableProps<T>) {
+  const startIdx = total && total > 0 ? (page - 1) * limit + 1 : 0;
+  const endIdx = total && total > 0 ? Math.min(startIdx + rows.length - 1, total) : 0;
+  const visiblePages = getVisiblePages(page, Math.max(1, totalPages));
+
   return (
-    <div className="rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-gray-200 text-sm">
-          <thead className="bg-gray-50">
+        <table className="min-w-full divide-y divide-[var(--border-subtle)] text-sm">
+          <thead className="bg-[var(--bg-subtle)]">
             <tr>
               {columns.map((col) => (
                 <th
                   key={col.key}
                   scope="col"
-                  className={`px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 ${
+                  className={`px-4 py-3 text-left text-xs font-medium text-[var(--text-secondary)] whitespace-nowrap ${
                     col.className ?? ""
                   }`}
                 >
@@ -52,12 +66,12 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 bg-white">
+          <tbody className="divide-y divide-[var(--border-subtle)] bg-[var(--bg-canvas)]">
             {loading ? (
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-4 py-10 text-center text-gray-500"
+                  className="px-4 py-12 text-center text-sm text-[var(--text-muted)]"
                 >
                   Memuat data...
                 </td>
@@ -66,18 +80,21 @@ export function DataTable<T>({
               <tr>
                 <td
                   colSpan={columns.length}
-                  className="px-4 py-10 text-center text-gray-500"
+                  className="px-4 py-12 text-center text-sm text-[var(--text-muted)]"
                 >
                   {emptyMessage}
                 </td>
               </tr>
             ) : (
               rows.map((row) => (
-                <tr key={rowKey(row)} className="hover:bg-gray-50/80 transition-colors">
+                <tr
+                  key={rowKey(row)}
+                  className="hover:bg-[var(--bg-subtle)]/70 transition-colors"
+                >
                   {columns.map((col) => (
                     <td
                       key={col.key}
-                      className={`px-4 py-3 text-gray-700 align-middle ${
+                      className={`px-4 py-3.5 text-[var(--text-primary)] align-middle ${
                         col.className ?? ""
                       }`}
                     >
@@ -92,36 +109,61 @@ export function DataTable<T>({
       </div>
 
       {(total !== undefined || (onPageChange && totalPages > 1)) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 bg-gray-50/70 px-4 py-3 text-xs text-gray-600">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-xs text-[var(--text-muted)]">
+          <div className="tabular-nums">
             {total !== undefined ? (
-              <span>
-                Total <strong className="text-gray-900">{total}</strong> data
-              </span>
+              total > 0 ? (
+                <span>
+                  Menampilkan {startIdx}–{endIdx} dari {total.toLocaleString("id-ID")} data
+                </span>
+              ) : (
+                <span>Menampilkan 0 data</span>
+              )
             ) : null}
           </div>
 
-          {onPageChange && totalPages > 1 && (
-            <div className="flex items-center gap-2">
+          {onPageChange && totalPages >= 1 && (
+            <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 disabled={page <= 1}
                 onClick={() => onPageChange(page - 1)}
-                className="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+                aria-label="Halaman sebelumnya"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
-                Sebelumnya
               </button>
-              <span className="px-1 font-medium text-gray-700">
-                Halaman {page} dari {totalPages}
-              </span>
+
+              {visiblePages.map((p) => {
+                const isActive = p === page;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => onPageChange(p)}
+                    className={`inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-medium tabular-nums transition-colors ${
+                      isActive
+                        ? "text-[var(--brand-primary-text)]"
+                        : "border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                    }`}
+                    style={
+                      isActive
+                        ? { backgroundColor: "var(--brand-primary)" }
+                        : undefined
+                    }
+                  >
+                    {p}
+                  </button>
+                );
+              })}
+
               <button
                 type="button"
                 disabled={page >= totalPages}
                 onClick={() => onPageChange(page + 1)}
-                className="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40"
+                aria-label="Halaman berikutnya"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
-                Berikutnya
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
             </div>

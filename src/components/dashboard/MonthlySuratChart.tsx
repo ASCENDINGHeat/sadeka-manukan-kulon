@@ -8,7 +8,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
 } from "recharts";
 
@@ -25,47 +24,74 @@ interface MonthlySuratChartProps {
 
 export function MonthlySuratChart({ data }: MonthlySuratChartProps) {
   return (
-    <div className="h-72 w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart
-          data={data}
-          margin={{ top: 10, right: 16, left: -12, bottom: 0 }}
-        >
-          <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
-          <XAxis
-            dataKey="bulan"
-            tick={{ fontSize: 12, fill: "#4b5563" }}
-            axisLine={{ stroke: "#e5e7eb" }}
-            tickLine={false}
+    <div className="space-y-4">
+      <div className="h-60 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={data}
+            margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+            barGap={4}
+          >
+            <CartesianGrid
+              stroke="var(--chart-grid)"
+              vertical={false}
+            />
+            <XAxis
+              dataKey="bulan"
+              tick={{ fontSize: 11, fill: "var(--text-muted)" }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              allowDecimals={false}
+              tick={{ fontSize: 11, fill: "var(--text-muted)" }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <Tooltip
+              cursor={{ fill: "var(--bg-subtle)" }}
+              contentStyle={{
+                borderRadius: "0.75rem",
+                border: "1px solid var(--border-subtle)",
+                backgroundColor: "var(--bg-canvas)",
+                color: "var(--text-primary)",
+                fontSize: "12px",
+              }}
+            />
+            <Bar
+              dataKey="suratMasuk"
+              name="Surat masuk"
+              fill="var(--chart-primary)"
+              radius={[4, 4, 0, 0]}
+              maxBarSize={16}
+            />
+            <Bar
+              dataKey="suratKeluar"
+              name="Surat keluar"
+              fill="var(--chart-secondary)"
+              radius={[4, 4, 0, 0]}
+              maxBarSize={16}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div className="flex items-center gap-5 text-xs text-[var(--text-secondary)]">
+        <span className="inline-flex items-center gap-2">
+          <span
+            className="h-2.5 w-2.5 rounded-[3px]"
+            style={{ backgroundColor: "var(--chart-primary)" }}
           />
-          <YAxis
-            allowDecimals={false}
-            tick={{ fontSize: 12, fill: "#4b5563" }}
-            axisLine={false}
-            tickLine={false}
+          Surat masuk
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span
+            className="h-2.5 w-2.5 rounded-[3px]"
+            style={{ backgroundColor: "var(--chart-secondary)" }}
           />
-          <Tooltip
-            contentStyle={{
-              borderRadius: "0.75rem",
-              border: "1px solid #e5e7eb",
-              fontSize: "12px",
-            }}
-          />
-          <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
-          <Bar
-            dataKey="suratMasuk"
-            name="Surat Masuk"
-            fill="#2563eb"
-            radius={[4, 4, 0, 0]}
-          />
-          <Bar
-            dataKey="suratKeluar"
-            name="Surat Keluar"
-            fill="#10b981"
-            radius={[4, 4, 0, 0]}
-          />
-        </BarChart>
-      </ResponsiveContainer>
+          Surat keluar
+        </span>
+      </div>
     </div>
   );
 }

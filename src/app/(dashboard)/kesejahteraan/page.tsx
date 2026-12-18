@@ -1,30 +1,20 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Eye, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Plus, Search } from "lucide-react";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
-import { RequiredLabel } from "@/components/common/RequiredLabel";
 import { ConfirmDeleteModal } from "@/components/common/ConfirmDeleteModal";
+import { PageHeader } from "@/components/common/PageHeader";
+import { ModuleTabs } from "@/components/common/ModuleTabs";
+import { StatusBadge } from "@/components/common/StatusBadge";
 import {
-  PendudukAutocomplete,
-  type PendudukOption,
-} from "@/components/penduduk/PendudukAutocomplete";
-
-type KategoriKesejahteraan =
-  | "STUNTING"
-  | "IBU_HAMIL"
-  | "RUTILAHU"
-  | "PUTUS_SEKOLAH";
-
-type StatusKesejahteraan =
-  | "BELUM_DITANGANI"
-  | "PEMANTAUAN"
-  | "TINDAK_LANJUT"
-  | "DIAJUKAN"
-  | "VERIFIKASI"
-  | "PENDAMPINGAN"
-  | "SELESAI";
+  KESEJAHTERAAN_STATUS_OPTIONS,
+  KESEJAHTERAAN_TABS,
+  type KategoriKesejahteraan,
+  type StatusKesejahteraan,
+} from "@/components/kesejahteraan/KesejahteraanForm";
 
 interface RtRwItem {
   id: number;
@@ -45,42 +35,28 @@ interface KesejahteraanRow {
   catatan: string | null;
   penduduk: {
     id: number;
-    nik: string; // masked
-    namaLengkap: string; // masked initials
+    nik: string;
+    namaLengkap: string;
     alamat: string;
     rtRw: RtRwItem;
   };
 }
 
-const KATEGORI_TABS: { key: KategoriKesejahteraan; label: string }[] = [
-  { key: "STUNTING", label: "Stunting" },
-  { key: "IBU_HAMIL", label: "Ibu Hamil" },
-  { key: "RUTILAHU", label: "Rutilahu" },
-  { key: "PUTUS_SEKOLAH", label: "Putus Sekolah" },
-];
+function isKategori(v: string | null): v is KategoriKesejahteraan {
+  return (
+    v === "STUNTING" ||
+    v === "IBU_HAMIL" ||
+    v === "RUTILAHU" ||
+    v === "PUTUS_SEKOLAH"
+  );
+}
 
-const STATUS_OPTIONS: { value: StatusKesejahteraan; label: string }[] = [
-  { value: "BELUM_DITANGANI", label: "Belum Ditangani" },
-  { value: "PEMANTAUAN", label: "Pemantauan" },
-  { value: "TINDAK_LANJUT", label: "Tindak Lanjut" },
-  { value: "DIAJUKAN", label: "Diajukan" },
-  { value: "VERIFIKASI", label: "Verifikasi" },
-  { value: "PENDAMPINGAN", label: "Pendampingan" },
-  { value: "SELESAI", label: "Selesai" },
-];
-
-const STATUS_BADGE: Record<StatusKesejahteraan, string> = {
-  BELUM_DITANGANI: "bg-red-100 text-red-800",
-  PEMANTAUAN: "bg-blue-100 text-blue-800",
-  TINDAK_LANJUT: "bg-amber-100 text-amber-800",
-  DIAJUKAN: "bg-indigo-100 text-indigo-800",
-  VERIFIKASI: "bg-purple-100 text-purple-800",
-  PENDAMPINGAN: "bg-cyan-100 text-cyan-800",
-  SELESAI: "bg-emerald-100 text-emerald-800",
-};
-
-export default function KesejahteraanPage() {
-  const [activeTab, setActiveTab] = useState<KategoriKesejahteraan>("STUNTING");
+function KesejahteraanContent() {
+  const searchParams = useSearchParams();
+  const paramKat = searchParams.get("kategori");
+  const [activeTab, setActiveTab] = useState<KategoriKesejahteraan>(
+    isKategori(paramKat) ? paramKat : "STUNTING"
+  );
   const [rows, setRows] = useState<KesejahteraanRow[]>([]);
   const [rtRwList, setRtRwList] = useState<RtRwItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,22 +73,9 @@ export default function KesejahteraanPage() {
     text: string;
   } | null>(null);
 
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [selectedPenduduk, setSelectedPenduduk] =
-    useState<PendudukOption | null>(null);
-  const [form, setForm] = useState({
-    kategori: "STUNTING" as KategoriKesejahteraan,
-    status: "PEMANTAUAN" as StatusKesejahteraan,
-    tanggalPendataan: new Date().toISOString().slice(0, 10),
-    usiaBulan: "",
-    usiaKehamilanMinggu: "",
-    jenjangTerakhir: "",
-    catatan: "",
-  });
-  const [saving, setSaving] = useState(false);
-
-  const [deleteTarget, setDeleteTarget] = useState<KesejahteraanRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<KesejahteraanRow | null>(
+    null
+  );
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
@@ -148,7 +111,10 @@ export default function KesejahteraanPage() {
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err instanceof Error ? err.message : "Gagal memuat data kesejahteraan.",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Gagal memuat data kesejahteraan.",
       });
     } finally {
       setLoading(false);
@@ -158,117 +124,6 @@ export default function KesejahteraanPage() {
   useEffect(() => {
     fetchList();
   }, [fetchList]);
-
-  function openCreate() {
-    setEditingId(null);
-    setSelectedPenduduk(null);
-    setForm({
-      kategori: activeTab,
-      status: "PEMANTAUAN",
-      tanggalPendataan: new Date().toISOString().slice(0, 10),
-      usiaBulan: "",
-      usiaKehamilanMinggu: "",
-      jenjangTerakhir: "",
-      catatan: "",
-    });
-    setModalOpen(true);
-  }
-
-  async function openEdit(row: KesejahteraanRow) {
-    setFeedback(null);
-    try {
-      const res = await fetch(`/api/kesejahteraan/${row.id}`, {
-        cache: "no-store",
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json?.error?.message ?? "Gagal memuat detail.");
-      const d = json.data;
-      setEditingId(row.id);
-      setSelectedPenduduk({
-        id: d.penduduk.id,
-        nikMasked: `**** **** **** ${String(d.penduduk.nik).slice(-4)}`,
-        namaLengkap: d.penduduk.namaLengkap,
-        alamat: d.penduduk.alamat,
-        rtRw: d.penduduk.rtRw,
-        statusPenduduk: d.penduduk.statusPenduduk,
-      });
-      setForm({
-        kategori: d.kategori,
-        status: d.status,
-        tanggalPendataan: String(d.tanggalPendataan).slice(0, 10),
-        usiaBulan: d.usiaBulan !== null ? String(d.usiaBulan) : "",
-        usiaKehamilanMinggu:
-          d.usiaKehamilanMinggu !== null ? String(d.usiaKehamilanMinggu) : "",
-        jenjangTerakhir: d.jenjangTerakhir ?? "",
-        catatan: d.catatan ?? "",
-      });
-      setModalOpen(true);
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err instanceof Error ? err.message : "Gagal memuat data.",
-      });
-    }
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!selectedPenduduk) {
-      setFeedback({
-        type: "error",
-        text: "Penduduk wajib dipilih dari Data Penduduk.",
-      });
-      return;
-    }
-
-    setSaving(true);
-    setFeedback(null);
-    try {
-      const url = editingId
-        ? `/api/kesejahteraan/${editingId}`
-        : "/api/kesejahteraan";
-      const method = editingId ? "PATCH" : "POST";
-
-      const payload = {
-        pendudukId: selectedPenduduk.id,
-        kategori: form.kategori,
-        status: form.status,
-        tanggalPendataan: form.tanggalPendataan,
-        usiaBulan: form.kategori === "STUNTING" ? form.usiaBulan : null,
-        usiaKehamilanMinggu:
-          form.kategori === "IBU_HAMIL" ? form.usiaKehamilanMinggu : null,
-        jenjangTerakhir:
-          form.kategori === "PUTUS_SEKOLAH" ? form.jenjangTerakhir : null,
-        catatan: form.catatan,
-      };
-
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json?.error?.message ?? "Gagal menyimpan data.");
-      }
-
-      setModalOpen(false);
-      setFeedback({
-        type: "success",
-        text: editingId
-          ? "Data kesejahteraan berhasil diperbarui."
-          : "Data kesejahteraan berhasil ditambahkan.",
-      });
-      fetchList();
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err instanceof Error ? err.message : "Terjadi kesalahan.",
-      });
-    } finally {
-      setSaving(false);
-    }
-  }
 
   async function handleDelete() {
     if (!deleteTarget) return;
@@ -301,104 +156,123 @@ export default function KesejahteraanPage() {
     activeTab === "STUNTING"
       ? {
           key: "usiaBulan",
-          header: "Usia Balita",
-          render: (r) =>
-            r.usiaBulan !== null ? `${r.usiaBulan} bulan` : "-",
+          header: "Usia",
+          render: (r) => (
+            <span className="text-[var(--text-secondary)]">
+              {r.usiaBulan !== null ? `${r.usiaBulan} bulan` : "-"}
+            </span>
+          ),
         }
       : activeTab === "IBU_HAMIL"
-        ? {
-            key: "usiaKehamilanMinggu",
-            header: "Usia Kehamilan",
-            render: (r) =>
-              r.usiaKehamilanMinggu !== null
+      ? {
+          key: "usiaKehamilanMinggu",
+          header: "Usia Kehamilan",
+          render: (r) => (
+            <span className="text-[var(--text-secondary)]">
+              {r.usiaKehamilanMinggu !== null
                 ? `${r.usiaKehamilanMinggu} minggu`
-                : "-",
-          }
-        : activeTab === "PUTUS_SEKOLAH"
-          ? {
-              key: "jenjangTerakhir",
-              header: "Jenjang Terakhir",
-              render: (r) => r.jenjangTerakhir ?? "-",
-            }
-          : {
-              key: "alamat",
-              header: "Alamat",
-              render: (r) => (
-                <span className="text-xs text-gray-600 line-clamp-1 max-w-xs">
-                  {r.penduduk.alamat}
-                </span>
-              ),
-            };
+                : "-"}
+            </span>
+          ),
+        }
+      : activeTab === "PUTUS_SEKOLAH"
+      ? {
+          key: "jenjangTerakhir",
+          header: "Jenjang Terakhir",
+          render: (r) => (
+            <span className="text-[var(--text-secondary)]">
+              {r.jenjangTerakhir ?? "-"}
+            </span>
+          ),
+        }
+      : {
+          key: "alamat",
+          header: "Alamat",
+          render: (r) => (
+            <span className="text-[var(--text-secondary)] line-clamp-1 max-w-xs">
+              {r.penduduk.alamat}
+            </span>
+          ),
+        };
+
+  const nameHeader =
+    activeTab === "STUNTING"
+      ? "Nama Anak"
+      : activeTab === "IBU_HAMIL"
+      ? "Nama Ibu"
+      : "Nama Warga";
 
   const columns: DataTableColumn<KesejahteraanRow>[] = [
     {
       key: "kodeData",
-      header: "Kode",
+      header: "ID Data",
       render: (r) => (
-        <span className="font-mono text-xs font-semibold text-gray-800">
+        <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
           {r.kodeData}
         </span>
       ),
     },
     {
       key: "penduduk",
-      header: "Penduduk (Inisial)",
+      header: nameHeader,
       render: (r) => (
-        <div>
-          <p className="font-medium text-gray-900">{r.penduduk.namaLengkap}</p>
-          <p className="text-xs font-mono text-gray-500">{r.penduduk.nik}</p>
-        </div>
-      ),
-    },
-    {
-      key: "rtrw",
-      header: "RT/RW",
-      render: (r) => (
-        <span className="text-xs text-gray-700">
-          RT {r.penduduk.rtRw.rt}/RW {r.penduduk.rtRw.rw}
+        <span className="font-semibold text-[var(--text-primary)]">
+          {r.penduduk.namaLengkap}
         </span>
       ),
     },
     programColumn,
     {
+      key: "rtrw",
+      header: "RT / RW",
+      render: (r) => (
+        <span className="text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
+          {r.penduduk.rtRw.rt} / {r.penduduk.rtRw.rw}
+        </span>
+      ),
+    },
+    {
       key: "status",
       header: "Status",
       render: (r) => (
-        <span
-          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_BADGE[r.status]}`}
-        >
-          {STATUS_OPTIONS.find((s) => s.value === r.status)?.label ?? r.status}
-        </span>
+        <StatusBadge
+          label={
+            KESEJAHTERAAN_STATUS_OPTIONS.find((s) => s.value === r.status)
+              ?.label ?? r.status
+          }
+          tone={
+            r.status === "SELESAI"
+              ? "success"
+              : r.status === "BELUM_DITANGANI"
+              ? "danger"
+              : "warning"
+          }
+        />
       ),
     },
     {
       key: "aksi",
       header: "Aksi",
-      className: "text-right",
       render: (r) => (
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center gap-3 text-xs">
           <Link
             href={`/kesejahteraan/${r.id}`}
-            className="rounded-lg p-1.5 text-blue-600 hover:bg-blue-50"
-            title="Lihat Detail Lengkap"
+            className="font-semibold text-[var(--text-primary)] hover:underline"
           >
-            <Eye className="h-4 w-4" />
+            Detail
+          </Link>
+          <Link
+            href={`/kesejahteraan/${r.id}/edit`}
+            className="font-semibold text-[var(--text-primary)] hover:underline"
+          >
+            Edit
           </Link>
           <button
             type="button"
-            onClick={() => openEdit(r)}
-            className="rounded-lg p-1.5 text-gray-600 hover:bg-gray-100"
-            title="Edit"
-          >
-            <Pencil className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
             onClick={() => setDeleteTarget(r)}
-            className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
-            title="Hapus"
+            className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
-            <Trash2 className="h-4 w-4" />
+            Hapus
           </button>
         </div>
       ),
@@ -407,54 +281,35 @@ export default function KesejahteraanPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Data Kesejahteraan
-          </h1>
-          <p className="text-sm text-gray-600 mt-0.5">
-            Pendataan program kesejahteraan sosial terhubung langsung ke Data Penduduk (nama disamarkan menjadi inisial pada daftar).
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
-        >
-          <Plus className="h-4 w-4" />
-          Tambah Data
-        </button>
-      </div>
+      <PageHeader
+        eyebrow="KESEJAHTERAAN RAKYAT DAN PEREKONOMIAN"
+        title="Data Kesejahteraan"
+        subtitle="Pantau pendataan dan tindak lanjut program kesejahteraan warga."
+        action={
+          <Link
+            href={`/kesejahteraan/tambah?kategori=${activeTab}`}
+            className="btn-primary"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Tambah Data</span>
+          </Link>
+        }
+      />
 
-      {/* Category Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-2">
-        {KATEGORI_TABS.map((tab) => {
-          const active = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => {
-                setActiveTab(tab.key);
-                setPage(1);
-              }}
-              className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                active
-                  ? "bg-blue-700 text-white"
-                  : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+      <ModuleTabs
+        tabs={KESEJAHTERAAN_TABS}
+        active={activeTab}
+        onChange={(next) => {
+          setActiveTab(next);
+          setPage(1);
+        }}
+      />
 
       {feedback && (
         <div
-          className={`rounded-lg border px-4 py-3 text-sm ${
+          className={`rounded-xl border px-4 py-3 text-sm ${
             feedback.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              ? "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"
               : "border-red-200 bg-red-50 text-red-700"
           }`}
         >
@@ -462,11 +317,10 @@ export default function KesejahteraanPage() {
         </div>
       )}
 
-      {/* Filters */}
-      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <div className="relative sm:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
             <input
               type="text"
               value={q}
@@ -474,8 +328,8 @@ export default function KesejahteraanPage() {
                 setQ(e.target.value);
                 setPage(1);
               }}
-              placeholder="Cari kode data, nama penduduk, atau NIK..."
-              className="w-full rounded-lg border border-gray-300 pl-9 pr-3 py-2 text-sm"
+              placeholder="Cari ID atau nama..."
+              className="input-field pl-9"
             />
           </div>
           <select
@@ -484,10 +338,10 @@ export default function KesejahteraanPage() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+            className="input-field w-auto min-w-[140px]"
           >
-            <option value="">Semua Status</option>
-            {STATUS_OPTIONS.map((opt) => (
+            <option value="">Semua status</option>
+            {KESEJAHTERAAN_STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
@@ -499,9 +353,9 @@ export default function KesejahteraanPage() {
               setRtRwFilter(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+            className="input-field w-auto min-w-[130px]"
           >
-            <option value="">Semua RT/RW</option>
+            <option value="">Semua RW</option>
             {rtRwList.map((item) => (
               <option key={item.id} value={item.id}>
                 RT {item.rt} / RW {item.rw}
@@ -509,6 +363,10 @@ export default function KesejahteraanPage() {
             ))}
           </select>
         </div>
+
+        <p className="text-xs text-[var(--text-muted)] tabular-nums">
+          {total.toLocaleString("id-ID")} data tercatat
+        </p>
       </div>
 
       <DataTable
@@ -518,182 +376,28 @@ export default function KesejahteraanPage() {
         loading={loading}
         emptyMessage="Belum ada data pada kategori ini."
         page={page}
+        limit={10}
         totalPages={totalPages}
         total={total}
         onPageChange={setPage}
       />
 
-      {/* Create / Edit Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-          <div className="w-full max-w-xl rounded-2xl bg-white shadow-xl my-8">
-            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-              <h2 className="text-lg font-bold text-gray-900">
-                {editingId
-                  ? "Edit Data Kesejahteraan"
-                  : "Tambah Data Kesejahteraan"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1 text-gray-400 hover:bg-gray-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <PendudukAutocomplete
-                label="Penduduk Terkait"
-                required
-                value={selectedPenduduk}
-                onChange={setSelectedPenduduk}
-              />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <RequiredLabel required>Kategori Program</RequiredLabel>
-                  <select
-                    value={form.kategori}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        kategori: e.target.value as KategoriKesejahteraan,
-                      })
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
-                  >
-                    {KATEGORI_TABS.map((t) => (
-                      <option key={t.key} value={t.key}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <RequiredLabel required>Status Penanganan</RequiredLabel>
-                  <select
-                    value={form.status}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        status: e.target.value as StatusKesejahteraan,
-                      })
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
-                  >
-                    {STATUS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <RequiredLabel required>Tanggal Pendataan</RequiredLabel>
-                  <input
-                    type="date"
-                    required
-                    value={form.tanggalPendataan}
-                    onChange={(e) =>
-                      setForm({ ...form, tanggalPendataan: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                  />
-                </div>
-
-                {form.kategori === "STUNTING" && (
-                  <div>
-                    <RequiredLabel>Usia Balita (Bulan)</RequiredLabel>
-                    <input
-                      type="number"
-                      min={0}
-                      max={120}
-                      value={form.usiaBulan}
-                      onChange={(e) =>
-                        setForm({ ...form, usiaBulan: e.target.value })
-                      }
-                      placeholder="Contoh: 24"
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                    />
-                  </div>
-                )}
-
-                {form.kategori === "IBU_HAMIL" && (
-                  <div>
-                    <RequiredLabel>Usia Kehamilan (Minggu)</RequiredLabel>
-                    <input
-                      type="number"
-                      min={1}
-                      max={45}
-                      value={form.usiaKehamilanMinggu}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          usiaKehamilanMinggu: e.target.value,
-                        })
-                      }
-                      placeholder="Contoh: 20"
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                    />
-                  </div>
-                )}
-
-                {form.kategori === "PUTUS_SEKOLAH" && (
-                  <div>
-                    <RequiredLabel>Jenjang Pendidikan Terakhir</RequiredLabel>
-                    <input
-                      type="text"
-                      value={form.jenjangTerakhir}
-                      onChange={(e) =>
-                        setForm({ ...form, jenjangTerakhir: e.target.value })
-                      }
-                      placeholder="SD / SMP / SMA"
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <RequiredLabel>Catatan / Tindak Lanjut</RequiredLabel>
-                <textarea
-                  rows={3}
-                  value={form.catatan}
-                  onChange={(e) => setForm({ ...form, catatan: e.target.value })}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
-                >
-                  {saving ? "Menyimpan..." : "Simpan"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       <ConfirmDeleteModal
         open={Boolean(deleteTarget)}
-        title="Hapus Data Kesejahteraan"
+        title="Hapus data kesejahteraan ini?"
         itemName={deleteTarget?.kodeData ?? ""}
-        description={`Yakin ingin menghapus data kesejahteraan kode "${deleteTarget?.kodeData}"?`}
         loading={deleting}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
       />
     </div>
+  );
+}
+
+export default function KesejahteraanPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-[var(--text-muted)]">Memuat...</p>}>
+      <KesejahteraanContent />
+    </Suspense>
   );
 }

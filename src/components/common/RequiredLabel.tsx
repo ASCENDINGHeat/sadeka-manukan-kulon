@@ -16,11 +16,11 @@ export function RequiredLabel({
   return (
     <label
       htmlFor={htmlFor}
-      className={`block text-sm font-medium text-gray-700 mb-1 ${className}`}
+      className={`block text-xs font-semibold text-[var(--text-primary)] mb-1.5 ${className}`}
     >
       {children}
       {required && (
-        <span className="text-red-600 ml-0.5" aria-hidden="true">
+        <span className="text-[var(--text-primary)] ml-0.5" aria-hidden="true">
           *
         </span>
       )}

@@ -3,10 +3,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Clock, Trash2, Upload } from "lucide-react";
+import { Check, CheckCircle2, FileText, Trash2, Upload } from "lucide-react";
 import { RequiredLabel } from "@/components/common/RequiredLabel";
 import { FilePreviewLink } from "@/components/files/FilePreviewLink";
 import { FileUploadField } from "@/components/files/FileUploadField";
+import { PageHeader } from "@/components/common/PageHeader";
+import { StatusBadge } from "@/components/common/StatusBadge";
 import {
   SKAW_ALLOWED_TRANSITIONS,
   SKAW_STAGE_LABELS,
@@ -54,16 +56,15 @@ export default function SkawDetailPage() {
   const params = useParams<{ id: string }>();
   const [data, setData] = useState<SkawDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
-    null
-  );
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
-  // Tracking form
   const [nextStage, setNextStage] = useState<SkawStage | "">("");
   const [trackingNote, setTrackingNote] = useState("");
   const [updatingStage, setUpdatingStage] = useState(false);
 
-  // Upload form
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [jenisDokumen, setJenisDokumen] = useState("KTP / KK");
   const [uploading, setUploading] = useState(false);
@@ -110,7 +111,10 @@ export default function SkawDetailPage() {
         return;
       }
       setTrackingNote("");
-      setFeedback({ type: "success", text: "Tahap tracking SKAW berhasil diperbarui." });
+      setFeedback({
+        type: "success",
+        text: "Tahap tracking SKAW berhasil diperbarui.",
+      });
       await loadDetail();
     } finally {
       setUpdatingStage(false);
@@ -142,7 +146,10 @@ export default function SkawDetailPage() {
         return;
       }
       setUploadFile(null);
-      setFeedback({ type: "success", text: "Berkas persyaratan berhasil diunggah." });
+      setFeedback({
+        type: "success",
+        text: "Berkas persyaratan berhasil diunggah.",
+      });
       await loadDetail();
     } finally {
       setUploading(false);
@@ -169,35 +176,42 @@ export default function SkawDetailPage() {
     }
   }
 
-  if (loading) return <p className="text-sm text-gray-500">Memuat detail SKAW...</p>;
+  if (loading) {
+    return (
+      <p className="text-sm text-[var(--text-muted)]">Memuat tracking SKAW...</p>
+    );
+  }
   if (!data) {
     return (
       <div className="space-y-3">
         <p className="text-sm text-red-600">Data SKAW tidak ditemukan.</p>
-        <Link href="/ahli-waris" className="text-sm text-blue-700 hover:underline">
-          &larr; Kembali ke daftar SKAW
+        <Link
+          href="/ahli-waris"
+          className="text-sm font-medium text-[var(--text-primary)] underline"
+        >
+          Kembali ke Surat Keterangan Ahli Waris
         </Link>
       </div>
     );
   }
 
   const allowedNext = SKAW_ALLOWED_TRANSITIONS[data.statusTerkini];
+  const lastUpdate = data.tracking[data.tracking.length - 1]?.waktu;
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/ahli-waris"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Kembali ke Daftar SKAW
-      </Link>
+      <PageHeader
+        backHref="/ahli-waris"
+        backLabel="Surat Keterangan Ahli Waris"
+        title="Tracking Pengajuan Ahli Waris"
+        subtitle={`Pantau tahapan verifikasi dan penerbitan surat · ${data.nomorPengajuan}`}
+      />
 
       {feedback && (
         <div
-          className={`rounded-lg border px-4 py-3 text-sm ${
+          className={`rounded-xl border px-4 py-3 text-sm ${
             feedback.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              ? "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"
               : "border-red-200 bg-red-50 text-red-700"
           }`}
         >
@@ -205,108 +219,140 @@ export default function SkawDetailPage() {
         </div>
       )}
 
-      {/* Summary Card */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
-          <div>
-            <p className="text-xs font-mono text-gray-500">
-              {data.nomorPengajuan}
-              {data.nomorSurat ? ` • No. Surat: ${data.nomorSurat}` : ""}
-            </p>
-            <h2 className="text-xl font-bold text-gray-900">
-              Pewaris: {data.pewaris.namaLengkap}
-            </h2>
-          </div>
-          <span className="inline-flex rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
-            {SKAW_STAGE_LABELS[data.statusTerkini]}
-          </span>
+      {/* Ringkasan Pengajuan */}
+      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            Ringkasan pengajuan
+          </h2>
+          <StatusBadge
+            label={SKAW_STAGE_LABELS[data.statusTerkini]}
+            showDot={false}
+          />
         </div>
 
-        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 text-sm">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-4 gap-x-8 text-sm">
           <div>
-            <dt className="text-xs text-gray-500">Pemohon</dt>
-            <dd className="font-medium text-gray-900">
-              {data.pemohon.namaLengkap} ({data.hubunganPemohon})
+            <dt className="text-xs text-[var(--text-muted)]">Nama pemohon</dt>
+            <dd className="mt-1 font-semibold text-[var(--text-primary)]">
+              {data.pemohon.namaLengkap}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-gray-500">Tanggal Pengajuan</dt>
-            <dd className="font-medium text-gray-900">
+            <dt className="text-xs text-[var(--text-muted)]">Nama pewaris</dt>
+            <dd className="mt-1 font-semibold text-[var(--text-primary)]">
+              {data.pewaris.namaLengkap}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-[var(--text-muted)]">Tanggal masuk</dt>
+            <dd className="mt-1 font-semibold text-[var(--text-primary)]">
               {String(data.tanggalPengajuan).slice(0, 10)}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-gray-500">Tanggal Selesai</dt>
-            <dd className="font-medium text-gray-900">
-              {data.tanggalSelesai ? String(data.tanggalSelesai).slice(0, 10) : "-"}
+            <dt className="text-xs text-[var(--text-muted)]">
+              Pembaruan terakhir
+            </dt>
+            <dd className="mt-1 font-semibold text-[var(--text-primary)]">
+              {lastUpdate ? new Date(lastUpdate).toLocaleString("id-ID") : "-"}
             </dd>
           </div>
         </dl>
 
-        <div>
-          <p className="text-xs font-semibold uppercase text-gray-500 mb-2">
-            Daftar Ahli Waris ({data.ahliWaris.length})
+        <div className="pt-4 border-t border-[var(--border-subtle)]">
+          <p className="text-xs text-[var(--text-muted)] mb-2.5">
+            Daftar ahli waris ({data.ahliWaris.length})
           </p>
-          <div className="grid sm:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {data.ahliWaris.map((aw) => (
               <div
                 key={aw.id}
-                className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-sm"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs"
               >
-                <p className="font-medium text-gray-900">
+                <p className="font-semibold text-[var(--text-primary)]">
                   {aw.penduduk.namaLengkap}
                 </p>
-                <p className="text-xs text-gray-600">
-                  {aw.hubungan} &bull; NIK: {aw.penduduk.nik}
+                <p className="text-[var(--text-muted)] mt-0.5">
+                  {aw.hubungan} · NIK {aw.penduduk.nik}
                 </p>
               </div>
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* 6-Stage Tracking Update + Timeline */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-xs space-y-4">
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-blue-600" />
-            <h3 className="text-base font-semibold text-gray-900">
-              Riwayat Tracking (6 Tahap Kelurahan–Kecamatan)
-            </h3>
+      {/* Lini Masa Pengajuan + Dokumen Pendukung */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: Lini Masa Pengajuan */}
+        <section className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+          <div>
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              Lini masa pengajuan
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Urutan proses dari penerimaan hingga penerbitan.
+            </p>
           </div>
 
-          <ol className="space-y-3 border-l-2 border-blue-200 pl-4">
-            {data.tracking.map((t) => (
-              <li key={t.id} className="space-y-0.5">
-                <p className="text-sm font-semibold text-gray-900">
-                  {SKAW_STAGE_LABELS[t.tahap]}
-                </p>
-                <p className="text-xs text-gray-500">
-                  {new Date(t.waktu).toLocaleString("id-ID")}
-                  {t.updatedBy ? ` • ${t.updatedBy.namaLengkap}` : ""}
-                </p>
-                {t.keterangan && (
-                  <p className="text-xs text-gray-700">{t.keterangan}</p>
-                )}
-              </li>
-            ))}
+          <ol className="space-y-4">
+            {data.tracking.map((t, idx) => {
+              const isLatest = idx === data.tracking.length - 1;
+              return (
+                <li key={t.id} className="flex items-start gap-3.5">
+                  <div
+                    className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+                    style={{
+                      backgroundColor: "var(--brand-primary)",
+                      color: "var(--brand-primary-text)",
+                    }}
+                  >
+                    {isLatest && data.statusTerkini !== "SELESAI_DI_KELURAHAN" ? (
+                      idx + 1
+                    ) : (
+                      <Check className="h-3.5 w-3.5" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-[var(--text-primary)]">
+                        {SKAW_STAGE_LABELS[t.tahap]}
+                      </p>
+                      <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                        {new Date(t.waktu).toLocaleString("id-ID")}
+                      </span>
+                    </div>
+                    {t.keterangan && (
+                      <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                        {t.keterangan}
+                      </p>
+                    )}
+                    {t.updatedBy && (
+                      <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                        Dicatat oleh {t.updatedBy.namaLengkap}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ol>
 
           {allowedNext.length > 0 ? (
             <form
               onSubmit={handleAdvanceStage}
-              className="pt-4 border-t border-gray-100 space-y-3"
+              className="pt-5 border-t border-[var(--border-subtle)] space-y-3.5"
             >
-              <p className="text-sm font-semibold text-gray-900">
-                Perbarui Tahap Proses
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                Perbarui tahap proses
               </p>
               <div>
-                <RequiredLabel htmlFor="nextStage">Tahap Berikutnya</RequiredLabel>
+                <RequiredLabel htmlFor="nextStage">Tahap berikutnya</RequiredLabel>
                 <select
                   id="nextStage"
                   value={nextStage}
                   onChange={(e) => setNextStage(e.target.value as SkawStage)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+                  className="input-field"
                 >
                   {allowedNext.map((stage) => (
                     <option key={stage} value={stage}>
@@ -317,80 +363,98 @@ export default function SkawDetailPage() {
               </div>
               <div>
                 <RequiredLabel htmlFor="trackingNote" required={false}>
-                  Keterangan / Catatan Petugas
+                  Keterangan petugas
                 </RequiredLabel>
                 <textarea
                   id="trackingNote"
                   rows={2}
                   value={trackingNote}
                   onChange={(e) => setTrackingNote(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className="input-field"
                 />
               </div>
               <button
                 type="submit"
                 disabled={updatingStage}
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                className="btn-primary"
               >
                 {updatingStage ? "Memperbarui..." : "Simpan Tahap"}
               </button>
             </form>
           ) : (
-            <div className="flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2.5 text-xs font-medium text-emerald-800">
+            <div className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-3 text-xs font-medium text-[var(--text-primary)]">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
-              Pengajuan SKAW telah mencapai tahap akhir (Selesai di Kelurahan).
+              <span>
+                Pengajuan SKAW telah mencapai tahap akhir (Selesai di Kelurahan).
+              </span>
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Berkas Persyaratan */}
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-xs space-y-4">
-          <h3 className="text-base font-semibold text-gray-900">
-            Berkas Persyaratan ({data.dokumen.length})
-          </h3>
+        {/* Right: Dokumen Pendukung */}
+        <aside className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
+          <div>
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              Dokumen pendukung
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Kelengkapan berkas yang masuk ({data.dokumen.length}).
+            </p>
+          </div>
 
           {data.dokumen.length === 0 ? (
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-[var(--text-muted)]">
               Belum ada berkas persyaratan yang diunggah.
             </p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[var(--border-subtle)]">
               {data.dokumen.map((doc) => (
                 <div
                   key={doc.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 p-3"
+                  className="py-3 first:pt-0 last:pb-0 space-y-2"
                 >
-                  <div className="space-y-1 min-w-0">
-                    <p className="text-xs font-semibold text-gray-700">
-                      {doc.jenisDokumen || "Berkas Persyaratan"}
-                    </p>
-                    <FilePreviewLink
-                      documentId={doc.id}
-                      fileName={doc.namaFile}
-                      sizeBytes={doc.sizeBytes}
-                    />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FileText className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
+                      <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                        {doc.jenisDokumen || "Berkas Persyaratan"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => toggleDocStatus(doc)}
+                        title="Klik untuk ubah status kelengkapan"
+                      >
+                        <StatusBadge
+                          label={
+                            doc.statusKelengkapan === "DIPERIKSA"
+                              ? "Diperiksa"
+                              : "Diterima"
+                          }
+                          tone={
+                            doc.statusKelengkapan === "DIPERIKSA"
+                              ? "success"
+                              : "warning"
+                          }
+                          showDot={false}
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteDoc(doc.id)}
+                        className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        aria-label="Hapus berkas"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => toggleDocStatus(doc)}
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                        doc.statusKelengkapan === "DIPERIKSA"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : "bg-amber-100 text-amber-800"
-                      }`}
-                    >
-                      {doc.statusKelengkapan}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteDoc(doc.id)}
-                      className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
-                      aria-label="Hapus berkas"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
+                  <FilePreviewLink
+                    documentId={doc.id}
+                    fileName={doc.namaFile}
+                    sizeBytes={doc.sizeBytes}
+                  />
                 </div>
               ))}
             </div>
@@ -398,19 +462,22 @@ export default function SkawDetailPage() {
 
           <form
             onSubmit={handleUpload}
-            className="pt-4 border-t border-gray-100 space-y-3"
+            className="pt-4 border-t border-[var(--border-subtle)] space-y-3"
           >
             <div>
-              <RequiredLabel htmlFor="jenisDok">Jenis Berkas</RequiredLabel>
+              <RequiredLabel htmlFor="jenisDok">Jenis berkas</RequiredLabel>
               <select
                 id="jenisDok"
                 value={jenisDokumen}
                 onChange={(e) => setJenisDokumen(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+                className="input-field"
               >
-                <option value="KTP / KK">KTP / KK</option>
-                <option value="Akta Kematian">Akta Kematian</option>
-                <option value="Surat Pengantar RT/RW">Surat Pengantar RT/RW</option>
+                <option value="Identitas pemohon">Identitas pemohon</option>
+                <option value="Kartu keluarga">Kartu keluarga</option>
+                <option value="Akta kematian">Akta kematian</option>
+                <option value="Surat Pengantar RT/RW">
+                  Surat Pengantar RT/RW
+                </option>
                 <option value="Surat Pernyataan Ahli Waris">
                   Surat Pernyataan Ahli Waris
                 </option>
@@ -418,23 +485,23 @@ export default function SkawDetailPage() {
               </select>
             </div>
             <FileUploadField
-              label="Unggah Berkas (PDF / JPG / PNG)"
+              label="Unggah berkas (PDF / JPG / PNG)"
               required
               accept="application/pdf,image/jpeg,image/png"
-              helperText="Format: PDF, JPG, PNG (maks. 10 MB)"
+              helperText="Format: PDF, JPG, PNG"
               file={uploadFile}
               onChange={setUploadFile}
             />
             <button
               type="submit"
               disabled={!uploadFile || uploading}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+              className="btn-primary w-full"
             >
               <Upload className="h-4 w-4" />
-              {uploading ? "Mengunggah..." : "Unggah Berkas"}
+              <span>{uploading ? "Mengunggah..." : "Unggah Berkas"}</span>
             </button>
           </form>
-        </div>
+        </aside>
       </div>
     </div>
   );

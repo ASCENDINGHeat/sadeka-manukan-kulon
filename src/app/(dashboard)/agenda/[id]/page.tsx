@@ -3,7 +3,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Calendar, Clock, MapPin, User } from "lucide-react";
+import { Pencil } from "lucide-react";
+import { PageHeader } from "@/components/common/PageHeader";
+import { StatusBadge } from "@/components/common/StatusBadge";
 
 interface AgendaDetail {
   id: number;
@@ -17,6 +19,20 @@ interface AgendaDetail {
   peserta: string | null;
   status: "TERJADWAL" | "SELESAI" | "DIBATALKAN";
   catatan: string | null;
+  updatedAt?: string;
+}
+
+function formatLongDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(new Date(String(iso).slice(0, 10) + "T00:00:00"));
+  } catch {
+    return String(iso).slice(0, 10);
+  }
 }
 
 export default function AgendaDetailPage() {
@@ -58,91 +74,162 @@ export default function AgendaDetailPage() {
     }
   }
 
-  if (loading) return <p className="text-sm text-gray-500">Memuat detail agenda...</p>;
+  if (loading) {
+    return (
+      <p className="text-sm text-[var(--text-muted)]">Memuat detail agenda...</p>
+    );
+  }
   if (!data) {
     return (
       <div className="space-y-3">
         <p className="text-sm text-red-600">Agenda tidak ditemukan.</p>
-        <Link href="/agenda" className="text-sm text-blue-700 hover:underline">
-          &larr; Kembali ke Agenda
+        <Link
+          href="/agenda"
+          className="text-sm font-medium text-[var(--text-primary)] underline"
+        >
+          Kembali ke Agenda Kegiatan
         </Link>
       </div>
     );
   }
 
-  return (
-    <div className="space-y-5">
-      <Link
-        href="/agenda"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Kembali ke Daftar Agenda
-      </Link>
+  const statusLabel =
+    data.status === "TERJADWAL"
+      ? "Terjadwal"
+      : data.status === "SELESAI"
+      ? "Selesai"
+      : "Dibatalkan";
 
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-xs space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
-          <div>
-            <p className="font-mono text-xs text-gray-500">
-              {data.kodeAgenda} &bull; {data.kategori}
-            </p>
-            <h2 className="text-xl font-bold text-gray-900">
-              {data.namaKegiatan}
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        backHref="/agenda"
+        backLabel="Agenda Kegiatan"
+        title={data.namaKegiatan}
+        subtitle={`Detail kegiatan · ${data.kodeAgenda}`}
+        action={
+          <Link href={`/agenda/${data.id}/edit`} className="btn-secondary">
+            <Pencil className="h-3.5 w-3.5" />
+            <span>Edit Agenda</span>
+          </Link>
+        }
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              Rincian kegiatan
             </h2>
+            <StatusBadge
+              label={statusLabel}
+              tone={
+                data.status === "TERJADWAL"
+                  ? "warning"
+                  : data.status === "SELESAI"
+                  ? "success"
+                  : "danger"
+              }
+              showDot={false}
+            />
           </div>
 
-          <div className="flex items-center gap-2">
-            {(["TERJADWAL", "SELESAI", "DIBATALKAN"] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                disabled={updating || data.status === st}
-                onClick={() => updateStatus(st)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium border transition-colors ${
-                  data.status === st
-                    ? "bg-slate-900 text-white border-slate-900"
-                    : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50"
-                }`}
-              >
-                {st}
-              </button>
-            ))}
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-8 text-sm">
+            <div>
+              <dt className="text-xs text-[var(--text-muted)]">Kategori</dt>
+              <dd className="mt-1 font-semibold text-[var(--text-primary)]">
+                {data.kategori === "KELURAHAN" ? "Kelurahan" : "PKK"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--text-muted)]">Tanggal</dt>
+              <dd className="mt-1 font-semibold text-[var(--text-primary)] capitalize">
+                {formatLongDate(data.tanggal)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--text-muted)]">Waktu mulai</dt>
+              <dd className="mt-1 font-semibold text-[var(--text-primary)] tabular-nums">
+                {data.jam} WIB
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--text-muted)]">Lokasi</dt>
+              <dd className="mt-1 font-semibold text-[var(--text-primary)]">
+                {data.lokasi || "-"}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="pt-5 border-t border-[var(--border-subtle)]">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">
+              Catatan agenda
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] whitespace-pre-line">
+              {data.catatan || "Tidak ada catatan tambahan untuk agenda ini."}
+            </p>
           </div>
         </div>
 
-        <dl className="grid sm:grid-cols-2 gap-4 text-sm">
-          <div className="flex items-center gap-2 text-gray-700">
-            <Calendar className="h-4 w-4 text-gray-400" />
-            <span>Tanggal: {String(data.tanggal).slice(0, 10)}</span>
-          </div>
-          <div className="flex items-center gap-2 text-gray-700">
-            <Clock className="h-4 w-4 text-gray-400" />
-            <span>Jam: {data.jam} WIB</span>
-          </div>
-          <div className="flex items-center gap-2 text-gray-700">
-            <MapPin className="h-4 w-4 text-gray-400" />
-            <span>Lokasi: {data.lokasi || "-"}</span>
-          </div>
-          <div className="flex items-center gap-2 text-gray-700">
-            <User className="h-4 w-4 text-gray-400" />
-            <span>PIC: {data.pic}</span>
-          </div>
-        </dl>
+        <aside className="lg:col-span-4 space-y-4">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              Koordinasi kegiatan
+            </h2>
 
-        {data.peserta && (
-          <div>
-            <p className="text-xs text-gray-500">Peserta</p>
-            <p className="text-sm text-gray-900">{data.peserta}</p>
+            <dl className="space-y-4 text-sm">
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">
+                  Penanggung jawab
+                </dt>
+                <dd className="mt-1 font-semibold text-[var(--text-primary)]">
+                  {data.pic}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">Peserta</dt>
+                <dd className="mt-1 font-semibold text-[var(--text-primary)]">
+                  {data.peserta || "-"}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2">
+              <p className="text-xs text-[var(--text-muted)]">
+                Ubah status cepat
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {(["TERJADWAL", "SELESAI", "DIBATALKAN"] as const).map((st) => {
+                  const active = data.status === st;
+                  return (
+                    <button
+                      key={st}
+                      type="button"
+                      disabled={updating || active}
+                      onClick={() => updateStatus(st)}
+                      className={`rounded-lg px-2.5 py-1.5 text-xs font-medium border transition-colors ${
+                        active
+                          ? "text-[var(--brand-primary-text)] border-transparent"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                      }`}
+                      style={
+                        active
+                          ? { backgroundColor: "var(--brand-primary)" }
+                          : undefined
+                      }
+                    >
+                      {st === "TERJADWAL"
+                        ? "Terjadwal"
+                        : st === "SELESAI"
+                        ? "Selesai"
+                        : "Dibatalkan"}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        )}
-        {data.catatan && (
-          <div>
-            <p className="text-xs text-gray-500">Catatan</p>
-            <p className="text-sm text-gray-900 whitespace-pre-line">
-              {data.catatan}
-            </p>
-          </div>
-        )}
+        </aside>
       </div>
     </div>
   );

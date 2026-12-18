@@ -3,19 +3,21 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Calendar,
-  FileText,
-  Mail,
-  Store,
-  Users,
   ArrowRight,
-  Clock,
+  Calendar,
+  Mail,
   MapPin,
+  Send,
+  Store,
+  UserCheck,
+  Users,
 } from "lucide-react";
 import {
   MonthlySuratChart,
   type MonthlySuratPoint,
 } from "@/components/dashboard/MonthlySuratChart";
+import { PageHeader } from "@/components/common/PageHeader";
+import { StatusBadge } from "@/components/common/StatusBadge";
 
 interface AgendaSummary {
   id: number;
@@ -26,18 +28,59 @@ interface AgendaSummary {
   jam: string;
   lokasi: string | null;
   pic: string;
+  status: "TERJADWAL" | "SELESAI" | "DIBATALKAN";
 }
 
 interface DashboardSummary {
   year: number;
   counts: {
     totalPenduduk: number;
+    totalPegawai: number;
     totalSuratMasuk: number;
+    totalSuratKeluar: number;
     totalUmkm: number;
     totalAgenda: number;
   };
   latestAgendas: AgendaSummary[];
   monthlySurat: MonthlySuratPoint[];
+}
+
+const SHORT_MONTHS = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MEI",
+  "JUN",
+  "JUL",
+  "AGU",
+  "SEP",
+  "OKT",
+  "NOV",
+  "DES",
+];
+
+function formatAgendaDateParts(isoDate: string): { day: string; month: string } {
+  const datePart = String(isoDate).slice(0, 10);
+  const [, m, d] = datePart.split("-");
+  const monthIdx = Math.max(0, Math.min(11, Number(m) - 1));
+  return {
+    day: d || "--",
+    month: SHORT_MONTHS[monthIdx] || "---",
+  };
+}
+
+function formatTodayIndonesian(): string {
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(new Date());
+  } catch {
+    return "";
+  }
 }
 
 export default function DashboardHomePage() {
@@ -46,6 +89,11 @@ export default function DashboardHomePage() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [todayLabel, setTodayLabel] = useState("");
+
+  useEffect(() => {
+    setTodayLabel(formatTodayIndonesian());
+  }, []);
 
   const loadSummary = useCallback(async () => {
     setLoading(true);
@@ -81,182 +129,270 @@ export default function DashboardHomePage() {
 
   const statCards = [
     {
-      label: "Penduduk Aktif",
+      label: "Penduduk",
+      caption: "Data warga tercatat",
       value: summary?.counts.totalPenduduk ?? 0,
       href: "/penduduk",
       icon: Users,
-      accent: "bg-blue-50 text-blue-700",
     },
     {
-      label: "Total Surat Masuk",
+      label: "Pegawai",
+      caption: "Pegawai tercatat",
+      value: summary?.counts.totalPegawai ?? 0,
+      href: "/pegawai",
+      icon: UserCheck,
+    },
+    {
+      label: "Surat masuk",
+      caption: "Surat masuk dalam arsip",
       value: summary?.counts.totalSuratMasuk ?? 0,
       href: "/surat",
       icon: Mail,
-      accent: "bg-emerald-50 text-emerald-700",
     },
     {
-      label: "UMKM Aktif",
+      label: "Surat keluar",
+      caption: "Surat keluar dalam arsip",
+      value: summary?.counts.totalSuratKeluar ?? 0,
+      href: "/surat?jenis=KELUAR",
+      icon: Send,
+    },
+    {
+      label: "UMKM",
+      caption: "Usaha terdaftar",
       value: summary?.counts.totalUmkm ?? 0,
       href: "/umkm",
       icon: Store,
-      accent: "bg-amber-50 text-amber-700",
     },
     {
-      label: "Agenda Terjadwal",
+      label: "Agenda",
+      caption: "Kegiatan dalam agenda",
       value: summary?.counts.totalAgenda ?? 0,
       href: "/agenda",
       icon: Calendar,
-      accent: "bg-indigo-50 text-indigo-700",
+    },
+  ];
+
+  const quickLinks = [
+    {
+      title: "Tambah agenda",
+      subtitle: "Buat jadwal kegiatan",
+      href: "/agenda/tambah",
+      icon: Calendar,
+    },
+    {
+      title: "Catat surat",
+      subtitle: "Arsipkan surat masuk atau keluar",
+      href: "/surat/tambah",
+      icon: Mail,
+    },
+    {
+      title: "Data infrastruktur",
+      subtitle: "Lihat aset dan kondisi",
+      href: "/infrastruktur",
+      icon: MapPin,
     },
   ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          Dashboard SADEKA Manukan Kulon
-        </h1>
-        <p className="text-sm text-gray-600 mt-0.5">
-          Ringkasan data kependudukan, persuratan, UMKM, dan agenda Kelurahan Manukan Kulon.
-        </p>
-      </div>
+    <div className="space-y-7">
+      <PageHeader
+        eyebrow="RUANG KERJA / RINGKASAN"
+        title="Dashboard"
+        subtitle="Pantau data administrasi dan agenda terbaru dalam satu tempat."
+        action={
+          todayLabel ? (
+            <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)]">
+              <Calendar className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+              <span className="capitalize">{todayLabel}</span>
+            </div>
+          ) : null
+        }
+      />
 
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </div>
       )}
 
-      {/* 4 Summary Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 6 Summary KPI Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
             <Link
               key={card.label}
               href={card.href}
-              className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm hover:border-blue-300 transition-colors flex items-center justify-between gap-4"
+              className="group rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-canvas)]"
             >
-              <div>
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                  {card.label}
-                </p>
-                <p className="text-2xl font-bold text-gray-900 mt-1">
-                  {loading ? "..." : card.value.toLocaleString("id-ID")}
-                </p>
+              <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                <Icon className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
+                <span className="truncate">{card.label}</span>
               </div>
-              <div className={`rounded-xl p-3 ${card.accent}`}>
-                <Icon className="h-5 w-5" />
-              </div>
+              <p className="mt-3 text-2xl sm:text-[26px] font-bold tracking-tight text-[var(--text-primary)] tabular-nums leading-none">
+                {loading ? "—" : card.value.toLocaleString("id-ID")}
+              </p>
+              <p className="mt-2.5 text-[11px] text-[var(--text-muted)] truncate">
+                {card.caption}
+              </p>
             </Link>
           );
         })}
       </div>
 
-      {/* Main Content: Chart + Latest Agendas */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between gap-3">
+      {/* Main Content: Agenda Terbaru + Aktivitas Surat */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: Agenda Terbaru */}
+        <section className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6">
+          <div className="flex items-start justify-between gap-3 mb-5">
             <div>
-              <h2 className="text-base font-semibold text-gray-900">
-                Statistik Surat Masuk & Keluar
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                Agenda terbaru
               </h2>
-              <p className="text-xs text-gray-500">
-                Rekapitulasi bulanan arsip persuratan tahun {year}
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Jadwal kegiatan dan rapat kelurahan.
+              </p>
+            </div>
+            <Link
+              href="/agenda"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-primary)] hover:opacity-75 shrink-0"
+            >
+              <span>Lihat semua</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="py-12 text-center text-sm text-[var(--text-muted)]">
+              Memuat agenda...
+            </div>
+          ) : !summary || summary.latestAgendas.length === 0 ? (
+            <div className="py-12 text-center text-sm text-[var(--text-muted)]">
+              Belum ada agenda kegiatan tercatat.
+            </div>
+          ) : (
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {summary.latestAgendas.map((ag) => {
+                const { day, month } = formatAgendaDateParts(ag.tanggal);
+                const statusLabel =
+                  ag.status === "TERJADWAL"
+                    ? "Terjadwal"
+                    : ag.status === "SELESAI"
+                    ? "Selesai"
+                    : "Dibatalkan";
+                const tone =
+                  ag.status === "TERJADWAL"
+                    ? "warning"
+                    : ag.status === "SELESAI"
+                    ? "success"
+                    : "danger";
+
+                return (
+                  <Link
+                    key={ag.id}
+                    href={`/agenda/${ag.id}`}
+                    className="flex items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0 group"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-center">
+                        <span className="text-sm font-bold leading-none text-[var(--text-primary)] tabular-nums">
+                          {day}
+                        </span>
+                        <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                          {month}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[var(--text-primary)] group-hover:underline truncate">
+                          {ag.namaKegiatan}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[var(--text-muted)] truncate">
+                          {ag.jam} WIB
+                          {ag.lokasi ? ` · ${ag.lokasi}` : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <StatusBadge label={statusLabel} tone={tone} showDot={false} />
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Right: Aktivitas Surat */}
+        <section className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                Aktivitas surat
+              </h2>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Jumlah surat per bulan
               </p>
             </div>
             <select
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm bg-white"
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--brand-primary)]"
               aria-label="Pilih Tahun"
             >
               {yearOptions.map((y) => (
                 <option key={y} value={y}>
-                  Tahun {y}
+                  {y}
                 </option>
               ))}
             </select>
           </div>
 
           {loading ? (
-            <div className="h-72 flex items-center justify-center text-sm text-gray-500">
+            <div className="h-60 flex items-center justify-center text-sm text-[var(--text-muted)]">
               Memuat grafik persuratan...
             </div>
           ) : (
             <MonthlySuratChart data={summary?.monthlySurat ?? []} />
           )}
-        </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm flex flex-col justify-between space-y-4">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold text-gray-900">
-                Agenda Terdekat
-              </h2>
-              <Link
-                href="/agenda"
-                className="text-xs font-medium text-blue-700 hover:underline"
-              >
-                Lihat Semua
-              </Link>
-            </div>
-
-            {loading ? (
-              <p className="text-sm text-gray-500">Memuat agenda...</p>
-            ) : !summary || summary.latestAgendas.length === 0 ? (
-              <p className="text-sm text-gray-500">
-                Belum ada agenda terjadwal.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {summary.latestAgendas.map((ag) => (
-                  <Link
-                    key={ag.id}
-                    href={`/agenda/${ag.id}`}
-                    className="block rounded-lg border border-gray-100 bg-gray-50/70 p-3 hover:border-blue-200 hover:bg-blue-50/40 transition-colors"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] font-semibold text-blue-700">
-                        {ag.kodeAgenda}
-                      </span>
-                      <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-gray-600 border border-gray-200">
-                        {ag.kategori}
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold text-gray-900 mt-1 line-clamp-1">
-                      {ag.namaKegiatan}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500 mt-1.5">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {String(ag.tanggal).slice(0, 10)} • {ag.jam} WIB
-                      </span>
-                      {ag.lokasi && (
-                        <span className="inline-flex items-center gap-1 truncate max-w-[140px]">
-                          <MapPin className="h-3 w-3 shrink-0" />
-                          {ag.lokasi}
-                        </span>
-                      )}
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <Link
-            href="/ahli-waris"
-            className="flex items-center justify-between rounded-lg border border-blue-100 bg-blue-50/70 px-4 py-3 text-sm font-medium text-blue-800 hover:bg-blue-100/70 transition-colors"
-          >
-            <span className="inline-flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              Tracking Surat Ahli Waris (SKAW)
-            </span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
+          <p className="text-[11px] text-[var(--text-muted)]">
+            Periode Januari–Desember {year}
+          </p>
+        </section>
       </div>
+
+      {/* Akses Cepat */}
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+          Akses cepat
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {quickLinks.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.title}
+                href={item.href}
+                className="group flex items-center justify-between gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/60 transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                      {item.title}
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)] truncate">
+                      {item.subtitle}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all shrink-0" />
+              </Link>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }

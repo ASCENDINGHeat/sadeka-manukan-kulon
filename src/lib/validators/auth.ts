@@ -86,3 +86,31 @@ export const updateUserSchema = z.object({
     .max(100)
     .optional(),
 });
+
+export const registerSchema = z
+  .object({
+    namaLengkap: z
+      .string()
+      .trim()
+      .min(2, "Nama lengkap wajib diisi.")
+      .max(120, "Nama lengkap maksimal 120 karakter."),
+    nip: z
+      .string()
+      .trim()
+      .min(5, "NIP wajib diisi.")
+      .max(30, "NIP maksimal 30 karakter."),
+    email: z
+      .string()
+      .trim()
+      .email("Format email kedinasan tidak valid.")
+      .transform((v) => v.toLowerCase()),
+    password: z
+      .string()
+      .min(8, "Kata sandi minimal 8 karakter.")
+      .max(100, "Kata sandi maksimal 100 karakter."),
+    confirmPassword: z.string().min(1, "Konfirmasi kata sandi wajib diisi."),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Konfirmasi kata sandi tidak cocok.",
+    path: ["confirmPassword"],
+  });

@@ -3,9 +3,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Trash2, Upload } from "lucide-react";
+import { Pencil, Trash2, Upload } from "lucide-react";
 import { FilePreviewLink } from "@/components/files/FilePreviewLink";
 import { FileUploadField } from "@/components/files/FileUploadField";
+import { PageHeader } from "@/components/common/PageHeader";
+import { StatusBadge } from "@/components/common/StatusBadge";
 
 interface DokumenItem {
   id: number;
@@ -33,9 +35,10 @@ export default function SuratDetailPage() {
   const [loading, setLoading] = useState(true);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
-    null
-  );
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -66,7 +69,10 @@ export default function SuratDetailPage() {
       fd.append("file", pdfFile);
       fd.append("moduleType", "SURAT");
       fd.append("entityId", String(data.id));
-      fd.append("jenisDokumen", data.jenis === "MASUK" ? "SURAT_MASUK" : "SURAT_KELUAR");
+      fd.append(
+        "jenisDokumen",
+        data.jenis === "MASUK" ? "SURAT_MASUK" : "SURAT_KELUAR"
+      );
 
       const res = await fetch("/api/files/upload", {
         method: "POST",
@@ -93,13 +99,18 @@ export default function SuratDetailPage() {
     if (res.ok) await loadDetail();
   }
 
-  if (loading) return <p className="text-sm text-gray-500">Memuat detail surat...</p>;
+  if (loading) {
+    return <p className="text-sm text-[var(--text-muted)]">Memuat detail surat...</p>;
+  }
   if (!data) {
     return (
       <div className="space-y-3">
         <p className="text-sm text-red-600">Data surat tidak ditemukan.</p>
-        <Link href="/surat" className="text-sm text-blue-700 hover:underline">
-          &larr; Kembali ke Pengelolaan Surat
+        <Link
+          href="/surat"
+          className="text-sm font-medium text-[var(--text-primary)] underline"
+        >
+          Kembali ke Pengelolaan Surat
         </Link>
       </div>
     );
@@ -107,19 +118,26 @@ export default function SuratDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/surat"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Kembali ke Pengelolaan Surat
-      </Link>
+      <PageHeader
+        backHref="/surat"
+        backLabel="Pengelolaan Surat"
+        title={data.perihal}
+        subtitle={`${
+          data.jenis === "MASUK" ? "Surat Masuk" : "Surat Keluar"
+        } · ${data.nomorSurat}`}
+        action={
+          <Link href={`/surat/${data.id}/edit`} className="btn-secondary">
+            <Pencil className="h-3.5 w-3.5" />
+            <span>Edit Surat</span>
+          </Link>
+        }
+      />
 
       {feedback && (
         <div
-          className={`rounded-lg border px-4 py-3 text-sm ${
+          className={`rounded-xl border px-4 py-3 text-sm ${
             feedback.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              ? "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"
               : "border-red-200 bg-red-50 text-red-700"
           }`}
         >
@@ -127,103 +145,114 @@ export default function SuratDetailPage() {
         </div>
       )}
 
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
-          <div>
-            <p className="font-mono text-xs text-gray-500">
-              {data.jenis === "MASUK" ? "SURAT MASUK" : "SURAT KELUAR"} &bull;{" "}
-              {data.nomorSurat}
-            </p>
-            <h2 className="text-xl font-bold text-gray-900">{data.perihal}</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              Rincian persuratan
+            </h2>
+            <StatusBadge label={data.status} showDot={false} />
           </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-800">
-            {data.status}
-          </span>
+
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-8 text-sm">
+            <div>
+              <dt className="text-xs text-[var(--text-muted)]">Nomor surat</dt>
+              <dd className="mt-1 font-semibold text-[var(--text-primary)] tabular-nums">
+                {data.nomorSurat}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--text-muted)]">Tanggal surat</dt>
+              <dd className="mt-1 font-semibold text-[var(--text-primary)]">
+                {String(data.tanggalSurat).slice(0, 10)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--text-muted)]">
+                {data.jenis === "MASUK" ? "Pengirim" : "Tujuan surat"}
+              </dt>
+              <dd className="mt-1 font-semibold text-[var(--text-primary)]">
+                {data.pengirimAtauTujuan}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--text-muted)]">Kategori asal</dt>
+              <dd className="mt-1 font-semibold text-[var(--text-primary)]">
+                {data.kategoriAsal.replace(/_/g, " ")}
+              </dd>
+            </div>
+          </dl>
+
+          {data.keterangan && (
+            <div className="pt-4 border-t border-[var(--border-subtle)]">
+              <p className="text-xs text-[var(--text-muted)]">Keterangan</p>
+              <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
+                {data.keterangan}
+              </p>
+            </div>
+          )}
         </div>
 
-        <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+        <aside className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
           <div>
-            <dt className="text-xs text-gray-500">Tanggal Surat</dt>
-            <dd className="font-medium text-gray-900">
-              {String(data.tanggalSurat).slice(0, 10)}
-            </dd>
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              Lampiran PDF ({data.dokumen.length})
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Klik berkas untuk membuka di PDF viewer browser.
+            </p>
           </div>
-          <div>
-            <dt className="text-xs text-gray-500">
-              {data.jenis === "MASUK" ? "Pengirim" : "Tujuan"}
-            </dt>
-            <dd className="font-medium text-gray-900">
-              {data.pengirimAtauTujuan}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-gray-500">Kategori Asal</dt>
-            <dd className="font-medium text-gray-900">{data.kategoriAsal}</dd>
-          </div>
-        </dl>
 
-        {data.keterangan && (
-          <div>
-            <p className="text-xs text-gray-500">Keterangan</p>
-            <p className="text-sm text-gray-900">{data.keterangan}</p>
-          </div>
-        )}
-      </div>
-
-      {/* Lampiran PDF */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-xs space-y-4">
-        <h3 className="text-base font-semibold text-gray-900">
-          Lampiran PDF ({data.dokumen.length})
-        </h3>
-        <p className="text-xs text-gray-500">
-          Klik nama berkas untuk membuka di PDF viewer bawaan browser (tersedia
-          tombol Unduh dan Cetak bawaan browser).
-        </p>
-
-        {data.dokumen.length === 0 ? (
-          <p className="text-sm text-gray-500">Belum ada lampiran PDF.</p>
-        ) : (
-          <div className="space-y-2">
-            {data.dokumen.map((doc) => (
-              <div
-                key={doc.id}
-                className="flex items-center justify-between gap-2"
-              >
-                <FilePreviewLink
-                  documentId={doc.id}
-                  fileName={doc.namaFile}
-                  sizeBytes={doc.sizeBytes}
-                />
-                <button
-                  type="button"
-                  onClick={() => handleDeleteDoc(doc.id)}
-                  className="rounded-lg p-2 text-red-600 hover:bg-red-50"
-                  aria-label="Hapus lampiran"
+          {data.dokumen.length === 0 ? (
+            <p className="text-sm text-[var(--text-muted)]">
+              Belum ada lampiran PDF.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {data.dokumen.map((doc) => (
+                <div
+                  key={doc.id}
+                  className="flex items-center justify-between gap-2"
                 >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+                  <FilePreviewLink
+                    documentId={doc.id}
+                    fileName={doc.namaFile}
+                    sizeBytes={doc.sizeBytes}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteDoc(doc.id)}
+                    className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                    aria-label="Hapus lampiran"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
 
-        <form onSubmit={handleUpload} className="pt-4 border-t border-gray-100 space-y-3">
-          <FileUploadField
-            label="Tambah Lampiran PDF"
-            required
-            accept="application/pdf"
-            file={pdfFile}
-            onChange={setPdfFile}
-          />
-          <button
-            type="submit"
-            disabled={!pdfFile || uploading}
-            className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+          <form
+            onSubmit={handleUpload}
+            className="pt-4 border-t border-[var(--border-subtle)] space-y-3"
           >
-            <Upload className="h-4 w-4" />
-            {uploading ? "Mengunggah..." : "Unggah PDF"}
-          </button>
-        </form>
+            <FileUploadField
+              label="Tambah Lampiran PDF"
+              required
+              accept="application/pdf"
+              file={pdfFile}
+              onChange={setPdfFile}
+            />
+            <button
+              type="submit"
+              disabled={!pdfFile || uploading}
+              className="btn-primary"
+            >
+              <Upload className="h-4 w-4" />
+              <span>{uploading ? "Mengunggah..." : "Unggah PDF"}</span>
+            </button>
+          </form>
+        </aside>
       </div>
     </div>
   );

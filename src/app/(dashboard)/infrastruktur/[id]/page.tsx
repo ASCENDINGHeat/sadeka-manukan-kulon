@@ -4,10 +4,12 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ExternalLink, MapPin, Trash2, Upload } from "lucide-react";
+import { ExternalLink, MapPin, Pencil, Trash2, Upload } from "lucide-react";
 import { RequiredLabel } from "@/components/common/RequiredLabel";
 import { FileUploadField } from "@/components/files/FileUploadField";
 import { FilePreviewLink } from "@/components/files/FilePreviewLink";
+import { PageHeader } from "@/components/common/PageHeader";
+import { StatusBadge } from "@/components/common/StatusBadge";
 
 const InfraMapPreview = dynamic(
   () =>
@@ -15,7 +17,7 @@ const InfraMapPreview = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-72 w-full rounded-xl border border-gray-200 bg-gray-100 flex items-center justify-center text-sm text-gray-500">
+      <div className="h-72 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] flex items-center justify-center text-sm text-[var(--text-muted)]">
         Memuat peta lokasi...
       </div>
     ),
@@ -131,58 +133,70 @@ export default function InfrastrukturDetailPage() {
   }
 
   if (loading) {
-    return <p className="text-sm text-gray-500">Memuat detail infrastruktur...</p>;
+    return (
+      <p className="text-sm text-[var(--text-muted)]">
+        Memuat detail infrastruktur...
+      </p>
+    );
   }
-
   if (!data) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
+        <p className="text-sm text-red-600">Data infrastruktur tidak ditemukan.</p>
         <Link
           href="/infrastruktur"
-          className="inline-flex items-center gap-1.5 text-sm text-blue-700 hover:underline"
+          className="text-sm font-medium text-[var(--text-primary)] underline"
         >
-          <ArrowLeft className="h-4 w-4" /> Kembali ke Data Infrastruktur
+          Kembali ke Data Infrastruktur
         </Link>
-        <p className="text-sm text-red-600">Data infrastruktur tidak ditemukan.</p>
       </div>
     );
   }
 
+  const kondisiLabel =
+    data.kondisi === "BAIK"
+      ? "Baik"
+      : data.kondisi === "PEMELIHARAAN"
+      ? "Pemeliharaan"
+      : "Perlu Perbaikan";
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <Link
-            href="/infrastruktur"
-            className="inline-flex items-center gap-1.5 text-sm text-blue-700 hover:underline mb-2"
-          >
-            <ArrowLeft className="h-4 w-4" /> Kembali ke Data Infrastruktur
-          </Link>
-          <h1 className="text-2xl font-bold text-gray-900">{data.namaAset}</h1>
-          <p className="text-sm text-gray-600 mt-0.5">
-            <span className="font-mono font-semibold">{data.kodeAset}</span>{" "}
-            &bull; {data.jenis} &bull; RT {data.rtRw.rt}/RW {data.rtRw.rw}
-          </p>
-        </div>
-        {data.googleMapsUrl && (
-          <a
-            href={data.googleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 self-start rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-          >
-            <MapPin className="h-4 w-4" />
-            Buka di Google Maps
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-        )}
-      </div>
+      <PageHeader
+        backHref="/infrastruktur"
+        backLabel="Data Infrastruktur"
+        title="Detail Lokasi Infrastruktur"
+        subtitle={`${data.kodeAset} · ${data.namaAset}`}
+        action={
+          <div className="flex items-center gap-2">
+            {data.googleMapsUrl && (
+              <a
+                href={data.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary"
+              >
+                <MapPin className="h-3.5 w-3.5" />
+                <span>Google Maps</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+            <Link
+              href={`/infrastruktur/${data.id}/edit`}
+              className="btn-secondary"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>Edit Infrastruktur</span>
+            </Link>
+          </div>
+        }
+      />
 
       {feedback && (
         <div
-          className={`rounded-lg border px-4 py-3 text-sm ${
+          className={`rounded-xl border px-4 py-3 text-sm ${
             feedback.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              ? "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"
               : "border-red-200 bg-red-50 text-red-700"
           }`}
         >
@@ -190,128 +204,179 @@ export default function InfrastrukturDetailPage() {
         </div>
       )}
 
-      {/* Details */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
-        <h2 className="text-base font-semibold text-gray-900">
-          Informasi Aset & Inspeksi
-        </h2>
-        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
-          <div>
-            <dt className="text-gray-500">Alamat Lokasi</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">{data.alamat}</dd>
+      {/* Map + Rincian Aset & Kondisi Terkini */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                Titik lokasi aset
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                {data.alamat} · RT {data.rtRw.rt} / RW {data.rtRw.rw}
+              </p>
+            </div>
+            <StatusBadge
+              label={
+                data.latitude !== null && data.longitude !== null
+                  ? "Peta interaktif"
+                  : "Tanpa koordinat"
+              }
+              showDot={false}
+            />
           </div>
-          <div>
-            <dt className="text-gray-500">Kondisi</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">
-              {data.kondisi.replaceAll("_", " ")}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-gray-500">Penanggung Jawab (PIC)</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">
-              {data.penanggungJawab ?? "-"}
-              {data.noTelpPic ? ` (${data.noTelpPic})` : ""}
-            </dd>
-          </div>
-          {data.jenis === "SALURAN" && (
-            <>
-              <div>
-                <dt className="text-gray-500">Panjang Saluran</dt>
-                <dd className="font-medium text-gray-900 mt-0.5">
-                  {data.panjangMeter !== null ? `${data.panjangMeter} m` : "-"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-gray-500">Lebar Saluran</dt>
-                <dd className="font-medium text-gray-900 mt-0.5">
-                  {data.lebarMeter !== null ? `${data.lebarMeter} m` : "-"}
-                </dd>
-              </div>
-            </>
-          )}
-          <div>
-            <dt className="text-gray-500">Tanggal Pengadaan</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">
-              {data.tanggalPengadaan
-                ? String(data.tanggalPengadaan).slice(0, 10)
-                : "-"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-gray-500">Pemeriksaan Terakhir</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">
-              {data.tanggalPemeriksaan
-                ? String(data.tanggalPemeriksaan).slice(0, 10)
-                : "-"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-gray-500">Koordinat</dt>
-            <dd className="font-mono text-gray-900 mt-0.5">
-              {data.latitude !== null && data.longitude !== null
-                ? `${data.latitude}, ${data.longitude}`
-                : "Belum diisi"}
-            </dd>
-          </div>
-        </dl>
 
-        {data.catatan && (
-          <div className="pt-4 border-t border-gray-100 text-sm">
-            <p className="text-gray-500">Catatan Inspeksi</p>
-            <p className="text-gray-800 mt-1 whitespace-pre-wrap">
-              {data.catatan}
+          {data.latitude !== null && data.longitude !== null ? (
+            <InfraMapPreview
+              latitude={data.latitude}
+              longitude={data.longitude}
+              title={data.namaAset}
+              subtitle={data.alamat}
+              kondisi={data.kondisi}
+            />
+          ) : (
+            <div className="h-64 rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] flex flex-col items-center justify-center gap-2 text-center p-6">
+              <MapPin className="h-6 w-6 text-[var(--text-muted)]" />
+              <p className="text-sm font-medium text-[var(--text-primary)]">
+                Koordinat belum diisi
+              </p>
+              <p className="text-xs text-[var(--text-muted)] max-w-xs">
+                Tambahkan latitude &amp; longitude melalui tombol Edit Infrastruktur
+                untuk menampilkan titik lokasi pada peta.
+              </p>
+            </div>
+          )}
+
+          {data.latitude !== null && data.longitude !== null && (
+            <p className="text-xs text-[var(--text-muted)] tabular-nums">
+              Koordinat: {data.latitude}, {data.longitude}
+            </p>
+          )}
+        </section>
+
+        <aside className="lg:col-span-4 space-y-4">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              Rincian aset
+            </h2>
+
+            <dl className="space-y-3.5 text-sm">
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">
+                  Jenis infrastruktur
+                </dt>
+                <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                  {data.jenis === "SALURAN"
+                    ? "Saluran"
+                    : data.jenis}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">Alamat</dt>
+                <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                  {data.alamat}, RT {data.rtRw.rt} / RW {data.rtRw.rw}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">Wilayah</dt>
+                <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                  Manukan Kulon, Tandes, Surabaya
+                </dd>
+              </div>
+              {data.jenis === "SALURAN" &&
+                (data.panjangMeter !== null || data.lebarMeter !== null) && (
+                  <div>
+                    <dt className="text-xs text-[var(--text-muted)]">Dimensi</dt>
+                    <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                      Panjang {data.panjangMeter ?? "-"} m · Lebar{" "}
+                      {data.lebarMeter ?? "-"} m
+                    </dd>
+                  </div>
+                )}
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">
+                  Penanggung jawab
+                </dt>
+                <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                  {data.penanggungJawab ?? "-"}
+                  {data.noTelpPic ? ` (${data.noTelpPic})` : ""}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-[var(--text-muted)]">
+                  Pemeriksaan terakhir
+                </dt>
+                <dd className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                  {data.tanggalPemeriksaan
+                    ? String(data.tanggalPemeriksaan).slice(0, 10)
+                    : "-"}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                Kondisi terkini
+              </h2>
+              <StatusBadge
+                label={kondisiLabel}
+                tone={
+                  data.kondisi === "BAIK"
+                    ? "success"
+                    : data.kondisi === "PEMELIHARAAN"
+                    ? "warning"
+                    : "danger"
+                }
+                showDot={false}
+              />
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap">
+              {data.catatan || "Belum ada catatan inspeksi untuk aset ini."}
             </p>
           </div>
-        )}
+        </aside>
       </div>
 
-      {/* Map Preview */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-3">
-        <h2 className="text-base font-semibold text-gray-900">Peta Lokasi</h2>
-        {data.latitude !== null && data.longitude !== null ? (
-          <InfraMapPreview
-            latitude={data.latitude}
-            longitude={data.longitude}
-            title={data.namaAset}
-            subtitle={data.alamat}
-            kondisi={data.kondisi}
+      {/* Dokumentasi */}
+      <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            Dokumentasi
+          </h2>
+          <StatusBadge
+            label={`${data.dokumen.length} berkas`}
+            showDot={false}
           />
-        ) : (
-          <p className="text-sm text-gray-500">
-            Koordinat latitude & longitude belum diisi untuk aset ini.
-          </p>
-        )}
-      </div>
-
-      {/* Documentation & Photos */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
-        <h2 className="text-base font-semibold text-gray-900">
-          Foto & Dokumentasi Aset ({data.dokumen.length})
-        </h2>
+        </div>
 
         {data.dokumen.length === 0 ? (
-          <p className="text-sm text-gray-500">
-            Belum ada foto atau dokumen yang diunggah.
+          <p className="text-sm text-[var(--text-muted)]">
+            Belum ada foto atau dokumen teknis yang diunggah.
           </p>
         ) : (
-          <div className="flex flex-wrap gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {data.dokumen.map((file) => (
               <div
                 key={file.id}
-                className="flex items-center gap-2 rounded-lg border border-gray-200 p-2 bg-gray-50"
+                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3"
               >
-                <span className="rounded bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-800">
-                  {file.jenisDokumen ?? "FOTO"}
-                </span>
-                <FilePreviewLink
-                  documentId={file.id}
-                  fileName={file.namaFile}
-                  sizeBytes={file.sizeBytes}
-                />
+                <div className="min-w-0 space-y-1">
+                  <StatusBadge
+                    label={(file.jenisDokumen ?? "FOTO").replace(/_/g, " ")}
+                    showDot={false}
+                  />
+                  <FilePreviewLink
+                    documentId={file.id}
+                    fileName={file.namaFile}
+                    sizeBytes={file.sizeBytes}
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={() => handleDeleteFile(file.id)}
-                  className="rounded p-1 text-red-600 hover:bg-red-50"
+                  className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)] shrink-0"
                   title="Hapus berkas"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -323,14 +388,14 @@ export default function InfrastrukturDetailPage() {
 
         <form
           onSubmit={handleUpload}
-          className="pt-4 border-t border-gray-100 grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
+          className="pt-4 border-t border-[var(--border-subtle)] grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
         >
           <div>
-            <RequiredLabel required>Jenis Berkas</RequiredLabel>
+            <RequiredLabel required>Jenis berkas</RequiredLabel>
             <select
               value={docJenis}
               onChange={(e) => setDocJenis(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+              className="input-field"
             >
               <option value="FOTO_ASET">Foto Aset</option>
               <option value="FOTO_INSPEKSI">Foto Inspeksi</option>
@@ -342,7 +407,7 @@ export default function InfrastrukturDetailPage() {
               label="Unggah Foto / PDF"
               required
               accept="image/jpeg,image/png,image/webp,application/pdf"
-              helperText="JPG, PNG, WEBP, atau PDF (maks. 10 MB)"
+              helperText="JPG, PNG, WEBP, atau PDF"
               file={docFile}
               onChange={setDocFile}
             />
@@ -351,14 +416,14 @@ export default function InfrastrukturDetailPage() {
             <button
               type="submit"
               disabled={!docFile || uploading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+              className="btn-primary w-full"
             >
               <Upload className="h-4 w-4" />
-              {uploading ? "Mengunggah..." : "Unggah Berkas"}
+              <span>{uploading ? "Mengunggah..." : "Unggah Berkas"}</span>
             </button>
           </div>
         </form>
-      </div>
+      </section>
     </div>
   );
 }

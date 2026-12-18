@@ -3,10 +3,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Award, Plus, Trash2, Upload } from "lucide-react";
+import { Award, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { RequiredLabel } from "@/components/common/RequiredLabel";
 import { FileUploadField } from "@/components/files/FileUploadField";
 import { FilePreviewLink } from "@/components/files/FilePreviewLink";
+import { PageHeader } from "@/components/common/PageHeader";
+import { StatusBadge } from "@/components/common/StatusBadge";
 
 interface DokumenItem {
   id: number;
@@ -53,7 +55,6 @@ export default function PegawaiDetailPage() {
     text: string;
   } | null>(null);
 
-  // Add diklat state
   const [diklatForm, setDiklatForm] = useState({
     namaDiklat: "",
     tanggalDiklat: "",
@@ -63,7 +64,6 @@ export default function PegawaiDetailPage() {
   const [diklatFile, setDiklatFile] = useState<File | null>(null);
   const [addingDiklat, setAddingDiklat] = useState(false);
 
-  // Upload supporting doc state
   const [docJenis, setDocJenis] = useState("SK_PENGANGKATAN");
   const [docFile, setDocFile] = useState<File | null>(null);
   const [uploadingDoc, setUploadingDoc] = useState(false);
@@ -120,7 +120,8 @@ export default function PegawaiDetailPage() {
         if (!upRes.ok) {
           const upJson = await upRes.json().catch(() => ({}));
           throw new Error(
-            upJson?.error?.message ?? "Diklat tersimpan, tetapi sertifikat gagal diunggah."
+            upJson?.error?.message ??
+              "Diklat tersimpan, tetapi sertifikat gagal diunggah."
           );
         }
       }
@@ -153,12 +154,6 @@ export default function PegawaiDetailPage() {
     if (res.ok) {
       setFeedback({ type: "success", text: "Riwayat diklat berhasil dihapus." });
       loadDetail();
-    } else {
-      const json = await res.json().catch(() => ({}));
-      setFeedback({
-        type: "error",
-        text: json?.error?.message ?? "Gagal menghapus riwayat diklat.",
-      });
     }
   }
 
@@ -202,51 +197,44 @@ export default function PegawaiDetailPage() {
   }
 
   if (loading) {
-    return <p className="text-sm text-gray-500">Memuat detail pegawai...</p>;
+    return (
+      <p className="text-sm text-[var(--text-muted)]">Memuat detail pegawai...</p>
+    );
   }
-
   if (!data) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3">
+        <p className="text-sm text-red-600">Data pegawai tidak ditemukan.</p>
         <Link
           href="/pegawai"
-          className="inline-flex items-center gap-1.5 text-sm text-blue-700 hover:underline"
+          className="text-sm font-medium text-[var(--text-primary)] underline"
         >
-          <ArrowLeft className="h-4 w-4" /> Kembali ke Data Pegawai
+          Kembali ke Data Pegawai
         </Link>
-        <p className="text-sm text-red-600">Data pegawai tidak ditemukan.</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <Link
-            href="/pegawai"
-            className="inline-flex items-center gap-1.5 text-sm text-blue-700 hover:underline mb-2"
-          >
-            <ArrowLeft className="h-4 w-4" /> Kembali ke Data Pegawai
+      <PageHeader
+        backHref="/pegawai"
+        backLabel="Data Pegawai"
+        title={data.nama}
+        subtitle={`NIP ${data.nip} · ${data.jabatan}`}
+        action={
+          <Link href={`/pegawai/${data.id}/edit`} className="btn-secondary">
+            <Pencil className="h-3.5 w-3.5" />
+            <span>Edit Pegawai</span>
           </Link>
-          <h1 className="text-2xl font-bold text-gray-900">{data.nama}</h1>
-          <p className="text-sm text-gray-600 font-mono mt-0.5">NIP: {data.nip}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
-            {data.statusKepegawaian}
-          </span>
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
-            {data.statusAktif}
-          </span>
-        </div>
-      </div>
+        }
+      />
 
       {feedback && (
         <div
-          className={`rounded-lg border px-4 py-3 text-sm ${
+          className={`rounded-xl border px-4 py-3 text-sm ${
             feedback.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              ? "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"
               : "border-red-200 bg-red-50 text-red-700"
           }`}
         >
@@ -255,66 +243,91 @@ export default function PegawaiDetailPage() {
       )}
 
       {/* Biodata */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-gray-900 mb-4">
-          Biodata & Kepegawaian
-        </h2>
-        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            Biodata &amp; Kepegawaian
+          </h2>
+          <div className="flex items-center gap-2">
+            <StatusBadge label={data.statusKepegawaian} showDot={false} />
+            <StatusBadge
+              label={
+                data.statusAktif === "AKTIF"
+                  ? "Aktif"
+                  : data.statusAktif === "CUTI"
+                  ? "Cuti"
+                  : "Nonaktif"
+              }
+              tone={
+                data.statusAktif === "AKTIF"
+                  ? "success"
+                  : data.statusAktif === "CUTI"
+                  ? "warning"
+                  : "danger"
+              }
+            />
+          </div>
+        </div>
+
+        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-5 gap-x-8 text-sm">
           <div>
-            <dt className="text-gray-500">Jabatan</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">{data.jabatan}</dd>
+            <dt className="text-xs text-[var(--text-muted)]">Jabatan</dt>
+            <dd className="mt-1 font-semibold text-[var(--text-primary)]">
+              {data.jabatan}
+            </dd>
           </div>
           <div>
-            <dt className="text-gray-500">Penempatan / Seksi</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">
+            <dt className="text-xs text-[var(--text-muted)]">Penempatan / Seksi</dt>
+            <dd className="mt-1 font-semibold text-[var(--text-primary)]">
               {data.penempatan ?? "-"}
             </dd>
           </div>
           <div>
-            <dt className="text-gray-500">No. Telepon</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">
+            <dt className="text-xs text-[var(--text-muted)]">Nomor telepon</dt>
+            <dd className="mt-1 font-semibold text-[var(--text-primary)] tabular-nums">
               {data.noTelepon ?? "-"}
             </dd>
           </div>
           <div>
-            <dt className="text-gray-500">Email Dinas</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">
+            <dt className="text-xs text-[var(--text-muted)]">Email dinas</dt>
+            <dd className="mt-1 font-semibold text-[var(--text-primary)]">
               {data.emailDinas ?? "-"}
             </dd>
           </div>
           <div>
-            <dt className="text-gray-500">Email Pribadi</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">
+            <dt className="text-xs text-[var(--text-muted)]">Email pribadi</dt>
+            <dd className="mt-1 font-semibold text-[var(--text-primary)]">
               {data.emailPribadi ?? "-"}
             </dd>
           </div>
           <div>
-            <dt className="text-gray-500">Alamat Domisili</dt>
-            <dd className="font-medium text-gray-900 mt-0.5">
+            <dt className="text-xs text-[var(--text-muted)]">Alamat domisili</dt>
+            <dd className="mt-1 font-semibold text-[var(--text-primary)]">
               {data.alamatDomisili ?? "-"}
             </dd>
           </div>
         </dl>
+
         {data.catatan && (
-          <div className="mt-4 pt-4 border-t border-gray-100 text-sm">
-            <p className="text-gray-500">Catatan</p>
-            <p className="text-gray-800 mt-0.5">{data.catatan}</p>
+          <div className="pt-4 border-t border-[var(--border-subtle)] text-sm">
+            <p className="text-xs text-[var(--text-muted)]">Catatan</p>
+            <p className="mt-1 text-[var(--text-secondary)]">{data.catatan}</p>
           </div>
         )}
       </div>
 
       {/* Riwayat Diklat */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-7 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
           <div className="flex items-center gap-2">
-            <Award className="h-5 w-5 text-blue-700" />
-            <h2 className="text-base font-semibold text-gray-900">
+            <Award className="h-4 w-4 text-[var(--text-secondary)]" />
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Riwayat Diklat ({data.diklat.length})
             </h2>
           </div>
 
           {data.diklat.length === 0 ? (
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-[var(--text-muted)]">
               Belum ada riwayat diklat tercatat.
             </p>
           ) : (
@@ -322,29 +335,31 @@ export default function PegawaiDetailPage() {
               {data.diklat.map((dk) => (
                 <div
                   key={dk.id}
-                  className="rounded-lg border border-gray-200 p-4 space-y-2"
+                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 p-4 space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-gray-900 text-sm">
+                      <p className="font-semibold text-[var(--text-primary)] text-sm">
                         {dk.namaDiklat}
                       </p>
-                      <p className="text-xs text-gray-500 mt-0.5">
+                      <p className="text-xs text-[var(--text-muted)] mt-0.5">
                         {dk.tanggalDiklat.slice(0, 10)}
-                        {dk.penyelenggara ? ` • ${dk.penyelenggara}` : ""}
+                        {dk.penyelenggara ? ` · ${dk.penyelenggara}` : ""}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleDeleteDiklat(dk.id)}
-                      className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                      className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
                       title="Hapus Diklat"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                   {dk.keterangan && (
-                    <p className="text-xs text-gray-600">{dk.keterangan}</p>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {dk.keterangan}
+                    </p>
                   )}
                   {dk.dokumen.length > 0 && (
                     <div className="flex flex-wrap gap-2 pt-1">
@@ -364,14 +379,14 @@ export default function PegawaiDetailPage() {
           )}
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h3 className="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-1.5">
-            <Plus className="h-4 w-4 text-blue-700" />
-            Tambah Riwayat Diklat
+        <div className="lg:col-span-5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6">
+          <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-4 flex items-center gap-1.5">
+            <Plus className="h-4 w-4" />
+            <span>Tambah Riwayat Diklat</span>
           </h3>
-          <form onSubmit={handleAddDiklat} className="space-y-3">
+          <form onSubmit={handleAddDiklat} className="space-y-3.5">
             <div>
-              <RequiredLabel required>Nama Diklat</RequiredLabel>
+              <RequiredLabel required>Nama diklat</RequiredLabel>
               <input
                 type="text"
                 required
@@ -379,11 +394,11 @@ export default function PegawaiDetailPage() {
                 onChange={(e) =>
                   setDiklatForm({ ...diklatForm, namaDiklat: e.target.value })
                 }
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className="input-field"
               />
             </div>
             <div>
-              <RequiredLabel required>Tanggal Diklat</RequiredLabel>
+              <RequiredLabel required>Tanggal diklat</RequiredLabel>
               <input
                 type="date"
                 required
@@ -391,42 +406,42 @@ export default function PegawaiDetailPage() {
                 onChange={(e) =>
                   setDiklatForm({ ...diklatForm, tanggalDiklat: e.target.value })
                 }
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className="input-field"
               />
             </div>
             <div>
-              <RequiredLabel>Penyelenggara</RequiredLabel>
+              <RequiredLabel required={false}>Penyelenggara</RequiredLabel>
               <input
                 type="text"
                 value={diklatForm.penyelenggara}
                 onChange={(e) =>
                   setDiklatForm({ ...diklatForm, penyelenggara: e.target.value })
                 }
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className="input-field"
               />
             </div>
             <div>
-              <RequiredLabel>Keterangan</RequiredLabel>
+              <RequiredLabel required={false}>Keterangan</RequiredLabel>
               <input
                 type="text"
                 value={diklatForm.keterangan}
                 onChange={(e) =>
                   setDiklatForm({ ...diklatForm, keterangan: e.target.value })
                 }
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className="input-field"
               />
             </div>
             <FileUploadField
               label="Sertifikat Diklat (PDF/Foto)"
               accept="application/pdf,image/jpeg,image/png"
-              helperText="PDF, JPG, atau PNG (maks. 10 MB)"
+              helperText="PDF, JPG, atau PNG"
               file={diklatFile}
               onChange={setDiklatFile}
             />
             <button
               type="submit"
               disabled={addingDiklat}
-              className="w-full rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+              className="btn-primary w-full"
             >
               {addingDiklat ? "Menyimpan..." : "Simpan Diklat"}
             </button>
@@ -435,13 +450,13 @@ export default function PegawaiDetailPage() {
       </div>
 
       {/* Dokumen Pendukung Pegawai */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm space-y-4">
-        <h2 className="text-base font-semibold text-gray-900">
+      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-6 space-y-4">
+        <h2 className="text-base font-semibold text-[var(--text-primary)]">
           Dokumen Pendukung Pegawai ({data.dokumen.length})
         </h2>
 
         {data.dokumen.length === 0 ? (
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-[var(--text-muted)]">
             Belum ada dokumen pendukung yang diunggah.
           </p>
         ) : (
@@ -449,11 +464,12 @@ export default function PegawaiDetailPage() {
             {data.dokumen.map((file) => (
               <div
                 key={file.id}
-                className="flex items-center gap-2 rounded-lg border border-gray-200 p-2 bg-gray-50"
+                className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] p-2 bg-[var(--bg-subtle)]"
               >
-                <span className="rounded bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-800">
-                  {file.jenisDokumen ?? "DOKUMEN"}
-                </span>
+                <StatusBadge
+                  label={(file.jenisDokumen ?? "DOKUMEN").replace(/_/g, " ")}
+                  showDot={false}
+                />
                 <FilePreviewLink
                   documentId={file.id}
                   fileName={file.namaFile}
@@ -462,7 +478,7 @@ export default function PegawaiDetailPage() {
                 <button
                   type="button"
                   onClick={() => handleDeleteFile(file.id)}
-                  className="rounded p-1 text-red-600 hover:bg-red-50"
+                  className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   title="Hapus berkas"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -474,14 +490,14 @@ export default function PegawaiDetailPage() {
 
         <form
           onSubmit={handleUploadDoc}
-          className="pt-4 border-t border-gray-100 grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
+          className="pt-4 border-t border-[var(--border-subtle)] grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
         >
           <div>
-            <RequiredLabel required>Jenis Dokumen</RequiredLabel>
+            <RequiredLabel required>Jenis dokumen</RequiredLabel>
             <select
               value={docJenis}
               onChange={(e) => setDocJenis(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+              className="input-field"
             >
               <option value="SK_PENGANGKATAN">SK Pengangkatan</option>
               <option value="ID_CARD">ID Card / Kartu Pegawai</option>
@@ -495,7 +511,7 @@ export default function PegawaiDetailPage() {
               label="Berkas Dokumen"
               required
               accept="application/pdf,image/jpeg,image/png"
-              helperText="PDF, JPG, atau PNG (maks. 10 MB)"
+              helperText="PDF, JPG, atau PNG"
               file={docFile}
               onChange={setDocFile}
             />
@@ -504,10 +520,10 @@ export default function PegawaiDetailPage() {
             <button
               type="submit"
               disabled={!docFile || uploadingDoc}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+              className="btn-primary w-full"
             >
               <Upload className="h-4 w-4" />
-              {uploadingDoc ? "Mengunggah..." : "Unggah Dokumen"}
+              <span>{uploadingDoc ? "Mengunggah..." : "Unggah Dokumen"}</span>
             </button>
           </div>
         </form>

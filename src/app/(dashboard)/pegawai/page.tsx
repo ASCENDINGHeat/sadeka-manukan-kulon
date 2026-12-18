@@ -2,14 +2,15 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Eye, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { DataTable, type DataTableColumn } from "@/components/common/DataTable";
-import { RequiredLabel } from "@/components/common/RequiredLabel";
 import { ConfirmDeleteModal } from "@/components/common/ConfirmDeleteModal";
+import { PageHeader } from "@/components/common/PageHeader";
+import { StatusBadge } from "@/components/common/StatusBadge";
 
 interface PegawaiRow {
   id: number;
-  nip: string; // masked in list response
+  nip: string;
   nama: string;
   jabatan: string;
   penempatan: string | null;
@@ -20,25 +21,12 @@ interface PegawaiRow {
   _count?: { diklat: number; dokumen: number };
 }
 
-const STATUS_AKTIF_BADGE: Record<PegawaiRow["statusAktif"], string> = {
-  AKTIF: "bg-emerald-100 text-emerald-800",
-  CUTI: "bg-amber-100 text-amber-800",
-  NONAKTIF: "bg-gray-200 text-gray-700",
-};
-
-const EMPTY_FORM = {
-  nip: "",
-  nama: "",
-  jabatan: "",
-  penempatan: "",
-  statusKepegawaian: "ASN" as "ASN" | "PPPK",
-  statusAktif: "AKTIF" as "AKTIF" | "CUTI" | "NONAKTIF",
-  emailDinas: "",
-  emailPribadi: "",
-  noTelepon: "",
-  alamatDomisili: "",
-  catatan: "",
-};
+function maskPhone(phone: string | null): string {
+  if (!phone) return "-";
+  const digits = phone.replace(/\s+/g, "");
+  if (digits.length <= 6) return digits;
+  return `${digits.slice(0, 2)}•• •••• ${digits.slice(-4)}`;
+}
 
 export default function PegawaiPage() {
   const [rows, setRows] = useState<PegawaiRow[]>([]);
@@ -55,11 +43,6 @@ export default function PegawaiPage() {
     type: "success" | "error";
     text: string;
   } | null>(null);
-
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [saving, setSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<PegawaiRow | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -98,78 +81,6 @@ export default function PegawaiPage() {
     fetchList();
   }, [fetchList]);
 
-  function openCreate() {
-    setEditingId(null);
-    setForm(EMPTY_FORM);
-    setModalOpen(true);
-  }
-
-  async function openEdit(row: PegawaiRow) {
-    setFeedback(null);
-    try {
-      const res = await fetch(`/api/pegawai/${row.id}`, { cache: "no-store" });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json?.error?.message ?? "Gagal memuat detail.");
-      const d = json.data;
-      setEditingId(row.id);
-      setForm({
-        nip: d.nip ?? "",
-        nama: d.nama ?? "",
-        jabatan: d.jabatan ?? "",
-        penempatan: d.penempatan ?? "",
-        statusKepegawaian: d.statusKepegawaian ?? "ASN",
-        statusAktif: d.statusAktif ?? "AKTIF",
-        emailDinas: d.emailDinas ?? "",
-        emailPribadi: d.emailPribadi ?? "",
-        noTelepon: d.noTelepon ?? "",
-        alamatDomisili: d.alamatDomisili ?? "",
-        catatan: d.catatan ?? "",
-      });
-      setModalOpen(true);
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err instanceof Error ? err.message : "Gagal memuat data pegawai.",
-      });
-    }
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setFeedback(null);
-    try {
-      const url = editingId ? `/api/pegawai/${editingId}` : "/api/pegawai";
-      const method = editingId ? "PATCH" : "POST";
-
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        throw new Error(json?.error?.message ?? "Gagal menyimpan data pegawai.");
-      }
-
-      setModalOpen(false);
-      setFeedback({
-        type: "success",
-        text: editingId
-          ? "Data pegawai berhasil diperbarui."
-          : "Data pegawai berhasil ditambahkan.",
-      });
-      fetchList();
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err instanceof Error ? err.message : "Terjadi kesalahan.",
-      });
-    } finally {
-      setSaving(false);
-    }
-  }
-
   async function handleDelete() {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -198,74 +109,89 @@ export default function PegawaiPage() {
     {
       key: "nip",
       header: "NIP",
-      render: (r) => <span className="font-mono text-xs text-gray-700">{r.nip}</span>,
+      render: (r) => (
+        <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
+          {r.nip}
+        </span>
+      ),
     },
     {
       key: "nama",
-      header: "Nama & Jabatan",
+      header: "Nama Pegawai",
       render: (r) => (
-        <div>
-          <p className="font-medium text-gray-900">{r.nama}</p>
-          <p className="text-xs text-gray-500">
-            {r.jabatan}
-            {r.penempatan ? ` • ${r.penempatan}` : ""}
-          </p>
-        </div>
+        <span className="font-semibold text-[var(--text-primary)]">{r.nama}</span>
       ),
     },
     {
-      key: "statusKepegawaian",
+      key: "jabatan",
+      header: "Jabatan",
+      render: (r) => (
+        <span className="text-[var(--text-secondary)]">{r.jabatan}</span>
+      ),
+    },
+    {
+      key: "penempatan",
+      header: "Penempatan",
+      render: (r) => (
+        <span className="text-[var(--text-secondary)]">
+          {r.penempatan || "-"}
+        </span>
+      ),
+    },
+    {
+      key: "noTelepon",
+      header: "Nomor Telepon",
+      render: (r) => (
+        <span className="text-xs text-[var(--text-secondary)] tabular-nums whitespace-nowrap">
+          {maskPhone(r.noTelepon)}
+        </span>
+      ),
+    },
+    {
+      key: "status",
       header: "Status",
       render: (r) => (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
-            {r.statusKepegawaian}
-          </span>
-          <span
-            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_AKTIF_BADGE[r.statusAktif]}`}
-          >
-            {r.statusAktif}
-          </span>
-        </div>
-      ),
-    },
-    {
-      key: "diklat",
-      header: "Diklat / Berkas",
-      render: (r) => (
-        <span className="text-xs text-gray-600">
-          {r._count?.diklat ?? 0} diklat &bull; {r._count?.dokumen ?? 0} berkas
-        </span>
+        <StatusBadge
+          label={
+            r.statusAktif === "AKTIF"
+              ? "Aktif"
+              : r.statusAktif === "CUTI"
+              ? "Cuti"
+              : "Nonaktif"
+          }
+          tone={
+            r.statusAktif === "AKTIF"
+              ? "success"
+              : r.statusAktif === "CUTI"
+              ? "warning"
+              : "danger"
+          }
+        />
       ),
     },
     {
       key: "aksi",
       header: "Aksi",
-      className: "text-right",
       render: (r) => (
-        <div className="flex items-center justify-end gap-1">
+        <div className="flex items-center gap-3 text-xs">
           <Link
             href={`/pegawai/${r.id}`}
-            className="rounded-lg p-1.5 text-blue-600 hover:bg-blue-50"
-            title="Detail & Riwayat Diklat"
+            className="font-semibold text-[var(--text-primary)] hover:underline"
           >
-            <Eye className="h-4 w-4" />
+            Detail
+          </Link>
+          <Link
+            href={`/pegawai/${r.id}/edit`}
+            className="font-semibold text-[var(--text-primary)] hover:underline"
+          >
+            Edit
           </Link>
           <button
             type="button"
-            onClick={() => openEdit(r)}
-            className="rounded-lg p-1.5 text-gray-600 hover:bg-gray-100"
-            title="Edit"
-          >
-            <Pencil className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
             onClick={() => setDeleteTarget(r)}
-            className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
-            title="Hapus"
+            className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
-            <Trash2 className="h-4 w-4" />
+            Hapus
           </button>
         </div>
       ),
@@ -274,28 +200,23 @@ export default function PegawaiPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Data Pegawai</h1>
-          <p className="text-sm text-gray-600 mt-0.5">
-            Daftar pegawai Kelurahan Manukan Kulon beserta riwayat diklat dan dokumen pendukung.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
-        >
-          <Plus className="h-4 w-4" />
-          Tambah Pegawai
-        </button>
-      </div>
+      <PageHeader
+        eyebrow="SEKRETARIAT"
+        title="Data Pegawai"
+        subtitle="Kelola profil, jabatan, dan penempatan pegawai kelurahan."
+        action={
+          <Link href="/pegawai/tambah" className="btn-primary">
+            <Plus className="h-4 w-4" />
+            <span>Tambah Pegawai</span>
+          </Link>
+        }
+      />
 
       {feedback && (
         <div
-          className={`rounded-lg border px-4 py-3 text-sm ${
+          className={`rounded-xl border px-4 py-3 text-sm ${
             feedback.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              ? "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)]"
               : "border-red-200 bg-red-50 text-red-700"
           }`}
         >
@@ -303,11 +224,10 @@ export default function PegawaiPage() {
         </div>
       )}
 
-      {/* Filters */}
-      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <div className="relative sm:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
             <input
               type="text"
               value={q}
@@ -315,8 +235,8 @@ export default function PegawaiPage() {
                 setQ(e.target.value);
                 setPage(1);
               }}
-              placeholder="Cari nama, NIP, jabatan, atau penempatan..."
-              className="w-full rounded-lg border border-gray-300 pl-9 pr-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              placeholder="Cari nama atau NIP..."
+              className="input-field pl-9"
             />
           </div>
           <select
@@ -325,9 +245,9 @@ export default function PegawaiPage() {
               setStatusKepegawaian(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+            className="input-field w-auto min-w-[140px]"
           >
-            <option value="">Semua Status Kepegawaian</option>
+            <option value="">ASN &amp; PPPK</option>
             <option value="ASN">ASN</option>
             <option value="PPPK">PPPK</option>
           </select>
@@ -337,14 +257,18 @@ export default function PegawaiPage() {
               setStatusAktif(e.target.value);
               setPage(1);
             }}
-            className="rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
+            className="input-field w-auto min-w-[140px]"
           >
-            <option value="">Semua Status Aktif</option>
+            <option value="">Semua status</option>
             <option value="AKTIF">Aktif</option>
             <option value="CUTI">Cuti</option>
             <option value="NONAKTIF">Nonaktif</option>
           </select>
         </div>
+
+        <p className="text-xs text-[var(--text-muted)] tabular-nums">
+          {total.toLocaleString("id-ID")} data tercatat
+        </p>
       </div>
 
       <DataTable
@@ -354,169 +278,21 @@ export default function PegawaiPage() {
         loading={loading}
         emptyMessage="Belum ada data pegawai."
         page={page}
+        limit={10}
         totalPages={totalPages}
         total={total}
         onPageChange={setPage}
       />
 
-      {/* Create / Edit Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-2xl bg-white shadow-xl my-8">
-            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-              <h2 className="text-lg font-bold text-gray-900">
-                {editingId ? "Edit Data Pegawai" : "Tambah Pegawai Baru"}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1 text-gray-400 hover:bg-gray-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <RequiredLabel required>NIP</RequiredLabel>
-                  <input
-                    type="text"
-                    required
-                    value={form.nip}
-                    onChange={(e) => setForm({ ...form, nip: e.target.value })}
-                    placeholder="198501012010011001"
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <RequiredLabel required>Nama Lengkap</RequiredLabel>
-                  <input
-                    type="text"
-                    required
-                    value={form.nama}
-                    onChange={(e) => setForm({ ...form, nama: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <RequiredLabel required>Jabatan</RequiredLabel>
-                  <input
-                    type="text"
-                    required
-                    value={form.jabatan}
-                    onChange={(e) => setForm({ ...form, jabatan: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <RequiredLabel>Penempatan / Seksi</RequiredLabel>
-                  <input
-                    type="text"
-                    value={form.penempatan}
-                    onChange={(e) => setForm({ ...form, penempatan: e.target.value })}
-                    placeholder="Sekretariat / Pemerintahan / Kesejahteraan / Pembangunan"
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <RequiredLabel required>Status Kepegawaian</RequiredLabel>
-                  <select
-                    value={form.statusKepegawaian}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        statusKepegawaian: e.target.value as "ASN" | "PPPK",
-                      })
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
-                  >
-                    <option value="ASN">ASN</option>
-                    <option value="PPPK">PPPK</option>
-                  </select>
-                </div>
-                <div>
-                  <RequiredLabel required>Status Aktif</RequiredLabel>
-                  <select
-                    value={form.statusAktif}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        statusAktif: e.target.value as "AKTIF" | "CUTI" | "NONAKTIF",
-                      })
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white"
-                  >
-                    <option value="AKTIF">Aktif</option>
-                    <option value="CUTI">Cuti</option>
-                    <option value="NONAKTIF">Nonaktif</option>
-                  </select>
-                </div>
-                <div>
-                  <RequiredLabel>Email Dinas</RequiredLabel>
-                  <input
-                    type="email"
-                    value={form.emailDinas}
-                    onChange={(e) => setForm({ ...form, emailDinas: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div>
-                  <RequiredLabel>No. Telepon</RequiredLabel>
-                  <input
-                    type="text"
-                    value={form.noTelepon}
-                    onChange={(e) => setForm({ ...form, noTelepon: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <RequiredLabel>Alamat Domisili</RequiredLabel>
-                <input
-                  type="text"
-                  value={form.alamatDomisili}
-                  onChange={(e) => setForm({ ...form, alamatDomisili: e.target.value })}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div>
-                <RequiredLabel>Catatan</RequiredLabel>
-                <textarea
-                  rows={2}
-                  value={form.catatan}
-                  onChange={(e) => setForm({ ...form, catatan: e.target.value })}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
-                >
-                  {saving ? "Menyimpan..." : "Simpan"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       <ConfirmDeleteModal
         open={Boolean(deleteTarget)}
-        title="Hapus Data Pegawai"
+        title="Hapus data pegawai ini?"
         itemName={deleteTarget?.nama ?? ""}
-        description={`Yakin ingin menghapus data pegawai "${deleteTarget?.nama}" beserta seluruh riwayat diklat dan berkasnya?`}
+        description={
+          deleteTarget
+            ? `“${deleteTarget.nama}” beserta seluruh riwayat diklat dan dokumennya akan dihapus. Tindakan ini tidak dapat dibatalkan.`
+            : undefined
+        }
         loading={deleting}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}

@@ -20,7 +20,7 @@ export function FileUploadField({
   label,
   required = false,
   accept = "application/pdf",
-  helperText = `Format yang didukung: PDF (maks. ${MAX_MB} MB)`,
+  helperText = `Pilih berkas PDF (maks. ${MAX_MB} MB)`,
   file,
   onChange,
 }: FileUploadFieldProps) {
@@ -54,16 +54,16 @@ export function FileUploadField({
   return (
     <div>
       <RequiredLabel required={required}>{label}</RequiredLabel>
-      <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50/70 p-4">
+      <div className="rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-3.5 transition-colors hover:border-[var(--brand-primary)]">
         {file ? (
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <FileText className="h-5 w-5 text-blue-600 shrink-0" />
+              <FileText className="h-4 w-4 text-[var(--text-primary)] shrink-0" />
               <div className="min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">
+                <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
                   {file.name}
                 </p>
-                <p className="text-xs text-gray-500">
+                <p className="text-[11px] text-[var(--text-muted)] tabular-nums">
                   {(file.size / 1024 / 1024).toFixed(2)} MB
                 </p>
               </div>
@@ -71,19 +71,18 @@ export function FileUploadField({
             <button
               type="button"
               onClick={handleClear}
-              className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-200 hover:text-gray-700"
+              className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-canvas)] hover:text-[var(--text-primary)]"
               aria-label="Hapus berkas"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         ) : (
-          <label className="flex flex-col items-center justify-center gap-1.5 cursor-pointer text-center">
-            <Upload className="h-6 w-6 text-gray-400" />
-            <span className="text-sm font-medium text-blue-700 hover:underline">
-              Pilih berkas untuk diunggah
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <span className="text-xs text-[var(--text-muted)] truncate">
+              {helperText}
             </span>
-            <span className="text-xs text-gray-500">{helperText}</span>
+            <Upload className="h-4 w-4 text-[var(--text-secondary)] shrink-0" />
             <input
               ref={inputRef}
               type="file"
