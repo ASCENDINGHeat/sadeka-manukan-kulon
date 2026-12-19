@@ -36,7 +36,12 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!session) {
-    if (pathname.startsWith("/api/")) {
+    const isBrowserFileNavigation =
+      pathname.startsWith("/api/files/") &&
+      (request.headers.get("accept")?.includes("text/html") ||
+        request.headers.get("sec-fetch-mode") === "navigate");
+
+    if (pathname.startsWith("/api/") && !isBrowserFileNavigation) {
       return NextResponse.json(
         {
           error: {

@@ -8,6 +8,7 @@ import { FilePreviewLink } from "@/components/files/FilePreviewLink";
 import { FileUploadField } from "@/components/files/FileUploadField";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { ConfirmDeleteModal } from "@/components/common/ConfirmDeleteModal";
 
 interface DokumenItem {
   id: number;
@@ -35,6 +36,8 @@ export default function SuratDetailPage() {
   const [loading, setLoading] = useState(true);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DokumenItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -94,9 +97,28 @@ export default function SuratDetailPage() {
     }
   }
 
-  async function handleDeleteDoc(docId: number) {
-    const res = await fetch(`/api/files/${docId}`, { method: "DELETE" });
-    if (res.ok) await loadDetail();
+  async function handleConfirmDeleteDoc() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/files/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setFeedback({
+          type: "error",
+          text: json?.error?.message || "Gagal menghapus lampiran.",
+        });
+        return;
+      }
+      setDeleteTarget(null);
+      setFeedback({ type: "success", text: "Lampiran PDF berhasil dihapus." });
+      await loadDetail();
+    } finally {
+      setDeleting(false);
+    }
   }
 
   if (loading) {
@@ -221,8 +243,8 @@ export default function SuratDetailPage() {
                   />
                   <button
                     type="button"
-                    onClick={() => handleDeleteDoc(doc.id)}
-                    className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                    onClick={() => setDeleteTarget(doc)}
+                    className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                     aria-label="Hapus lampiran"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -254,6 +276,20 @@ export default function SuratDetailPage() {
           </form>
         </aside>
       </div>
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title="Hapus lampiran ini?"
+        itemName={deleteTarget?.namaFile ?? ""}
+        description={
+          deleteTarget
+            ? `Lampiran “${deleteTarget.namaFile}” akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.`
+            : undefined
+        }
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDeleteDoc}
+      />
     </div>
   );
 }

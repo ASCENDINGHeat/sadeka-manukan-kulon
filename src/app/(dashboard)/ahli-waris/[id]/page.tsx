@@ -9,6 +9,7 @@ import { FilePreviewLink } from "@/components/files/FilePreviewLink";
 import { FileUploadField } from "@/components/files/FileUploadField";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { ConfirmDeleteModal } from "@/components/common/ConfirmDeleteModal";
 import {
   SKAW_ALLOWED_TRANSITIONS,
   SKAW_STAGE_LABELS,
@@ -68,6 +69,8 @@ export default function SkawDetailPage() {
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [jenisDokumen, setJenisDokumen] = useState("KTP / KK");
   const [uploading, setUploading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DokumenItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -169,10 +172,27 @@ export default function SkawDetailPage() {
     }
   }
 
-  async function deleteDoc(docId: number) {
-    const res = await fetch(`/api/files/${docId}`, { method: "DELETE" });
-    if (res.ok) {
+  async function handleConfirmDeleteDoc() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/files/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setFeedback({
+          type: "error",
+          text: json?.error?.message || "Gagal menghapus berkas.",
+        });
+        return;
+      }
+      setDeleteTarget(null);
+      setFeedback({ type: "success", text: "Berkas persyaratan berhasil dihapus." });
       await loadDetail();
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -442,8 +462,8 @@ export default function SkawDetailPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => deleteDoc(doc.id)}
-                        className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                        onClick={() => setDeleteTarget(doc)}
+                        className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                         aria-label="Hapus berkas"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -503,6 +523,20 @@ export default function SkawDetailPage() {
           </form>
         </aside>
       </div>
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title="Hapus berkas persyaratan ini?"
+        itemName={deleteTarget?.namaFile ?? ""}
+        description={
+          deleteTarget
+            ? `Berkas “${deleteTarget.namaFile}” akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.`
+            : undefined
+        }
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDeleteDoc}
+      />
     </div>
   );
 }

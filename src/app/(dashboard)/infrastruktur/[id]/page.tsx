@@ -10,6 +10,7 @@ import { FileUploadField } from "@/components/files/FileUploadField";
 import { FilePreviewLink } from "@/components/files/FilePreviewLink";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { ConfirmDeleteModal } from "@/components/common/ConfirmDeleteModal";
 
 const InfraMapPreview = dynamic(
   () =>
@@ -67,6 +68,8 @@ export default function InfrastrukturDetailPage() {
   const [docJenis, setDocJenis] = useState("FOTO_ASET");
   const [docFile, setDocFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<DokumenItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadDetail = useCallback(async () => {
     if (!id) return;
@@ -123,12 +126,27 @@ export default function InfrastrukturDetailPage() {
     }
   }
 
-  async function handleDeleteFile(fileId: number) {
+  async function handleConfirmDeleteFile() {
+    if (!deleteTarget) return;
+    setDeleting(true);
     setFeedback(null);
-    const res = await fetch(`/api/files/${fileId}`, { method: "DELETE" });
-    if (res.ok) {
+    try {
+      const res = await fetch(`/api/files/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setFeedback({
+          type: "error",
+          text: json?.error?.message ?? "Gagal menghapus berkas.",
+        });
+        return;
+      }
+      setDeleteTarget(null);
       setFeedback({ type: "success", text: "Berkas berhasil dihapus." });
       loadDetail();
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -375,7 +393,7 @@ export default function InfrastrukturDetailPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleDeleteFile(file.id)}
+                  onClick={() => setDeleteTarget(file)}
                   className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer transition-colors shrink-0"
                   title="Hapus berkas"
                 >
@@ -424,6 +442,20 @@ export default function InfrastrukturDetailPage() {
           </div>
         </form>
       </section>
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title="Hapus dokumentasi ini?"
+        itemName={deleteTarget?.namaFile ?? ""}
+        description={
+          deleteTarget
+            ? `Berkas “${deleteTarget.namaFile}” akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.`
+            : undefined
+        }
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDeleteFile}
+      />
     </div>
   );
 }

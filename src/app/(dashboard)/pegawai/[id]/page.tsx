@@ -9,6 +9,7 @@ import { FileUploadField } from "@/components/files/FileUploadField";
 import { FilePreviewLink } from "@/components/files/FilePreviewLink";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StatusBadge } from "@/components/common/StatusBadge";
+import { ConfirmDeleteModal } from "@/components/common/ConfirmDeleteModal";
 
 interface DokumenItem {
   id: number;
@@ -67,6 +68,13 @@ export default function PegawaiDetailPage() {
   const [docJenis, setDocJenis] = useState("SK_PENGANGKATAN");
   const [docFile, setDocFile] = useState<File | null>(null);
   const [uploadingDoc, setUploadingDoc] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState<
+    | { kind: "diklat"; id: number; name: string }
+    | { kind: "file"; id: number; name: string }
+    | null
+  >(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadDetail = useCallback(async () => {
     if (!id) return;
@@ -145,15 +153,33 @@ export default function PegawaiDetailPage() {
     }
   }
 
-  async function handleDeleteDiklat(diklatId: number) {
-    if (!data) return;
+  async function handleConfirmDelete() {
+    if (!deleteTarget || !data) return;
+    setDeleting(true);
     setFeedback(null);
-    const res = await fetch(`/api/pegawai/${data.id}/diklat/${diklatId}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      setFeedback({ type: "success", text: "Riwayat diklat berhasil dihapus." });
+    try {
+      const url =
+        deleteTarget.kind === "diklat"
+          ? `/api/pegawai/${data.id}/diklat/${deleteTarget.id}`
+          : `/api/files/${deleteTarget.id}`;
+      const res = await fetch(url, { method: "DELETE" });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        setFeedback({
+          type: "error",
+          text: json?.error?.message ?? "Gagal menghapus data.",
+        });
+        return;
+      }
+      const successMsg =
+        deleteTarget.kind === "diklat"
+          ? "Riwayat diklat berhasil dihapus."
+          : "Berkas berhasil dihapus.";
+      setDeleteTarget(null);
+      setFeedback({ type: "success", text: successMsg });
       loadDetail();
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -184,15 +210,6 @@ export default function PegawaiDetailPage() {
       });
     } finally {
       setUploadingDoc(false);
-    }
-  }
-
-  async function handleDeleteFile(fileId: number) {
-    setFeedback(null);
-    const res = await fetch(`/api/files/${fileId}`, { method: "DELETE" });
-    if (res.ok) {
-      setFeedback({ type: "success", text: "Berkas berhasil dihapus." });
-      loadDetail();
     }
   }
 
@@ -349,7 +366,13 @@ export default function PegawaiDetailPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleDeleteDiklat(dk.id)}
+                      onClick={() =>
+                        setDeleteTarget({
+                          kind: "diklat",
+                          id: dk.id,
+                          name: dk.namaDiklat,
+                        })
+                      }
                       className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                       title="Hapus Diklat"
                     >
@@ -477,8 +500,14 @@ export default function PegawaiDetailPage() {
                 />
                 <button
                   type="button"
-                  onClick={() => handleDeleteFile(file.id)}
-                  className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  onClick={() =>
+                    setDeleteTarget({
+                      kind: "file",
+                      id: file.id,
+                      name: file.namaFile,
+                    })
+                  }
+                  className="rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
                   title="Hapus berkas"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -528,6 +557,26 @@ export default function PegawaiDetailPage() {
           </div>
         </form>
       </div>
+
+      <ConfirmDeleteModal
+        open={Boolean(deleteTarget)}
+        title={
+          deleteTarget?.kind === "diklat"
+            ? "Hapus riwayat diklat ini?"
+            : "Hapus berkas pegawai ini?"
+        }
+        itemName={deleteTarget?.name ?? ""}
+        description={
+          deleteTarget
+            ? deleteTarget.kind === "diklat"
+              ? `Riwayat diklat “${deleteTarget.name}” beserta sertifikatnya akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.`
+              : `Berkas “${deleteTarget.name}” akan dihapus secara permanen. Tindakan ini tidak dapat dibatalkan.`
+            : undefined
+        }
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }
