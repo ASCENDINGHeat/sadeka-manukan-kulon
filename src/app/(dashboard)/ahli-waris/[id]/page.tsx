@@ -3,7 +3,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Check, CheckCircle2, FileText, Trash2, Upload } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  FileText,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { RequiredLabel } from "@/components/common/RequiredLabel";
 import { FilePreviewLink } from "@/components/files/FilePreviewLink";
 import { FileUploadField } from "@/components/files/FileUploadField";
@@ -53,6 +60,12 @@ interface SkawDetail {
   dokumen: DokumenItem[];
 }
 
+const REQUIRED_SKAW_DOCS = [
+  "Identitas pemohon",
+  "Kartu keluarga",
+  "Akta kematian",
+] as const;
+
 export default function SkawDetailPage() {
   const params = useParams<{ id: string }>();
   const [data, setData] = useState<SkawDetail | null>(null);
@@ -67,7 +80,7 @@ export default function SkawDetailPage() {
   const [updatingStage, setUpdatingStage] = useState(false);
 
   const [uploadFile, setUploadFile] = useState<File | null>(null);
-  const [jenisDokumen, setJenisDokumen] = useState("KTP / KK");
+  const [jenisDokumen, setJenisDokumen] = useState("Identitas pemohon");
   const [uploading, setUploading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DokumenItem | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -217,6 +230,12 @@ export default function SkawDetailPage() {
 
   const allowedNext = SKAW_ALLOWED_TRANSITIONS[data.statusTerkini];
   const lastUpdate = data.tracking[data.tracking.length - 1]?.waktu;
+  const uploadedTypes = new Set(
+    data.dokumen.map((d) => (d.jenisDokumen ?? "").trim().toLowerCase())
+  );
+  const missingRequiredDocs = REQUIRED_SKAW_DOCS.filter(
+    (req) => !uploadedTypes.has(req.toLowerCase())
+  );
 
   return (
     <div className="space-y-6">
@@ -421,6 +440,26 @@ export default function SkawDetailPage() {
               Kelengkapan berkas yang masuk ({data.dokumen.length}).
             </p>
           </div>
+
+          {missingRequiredDocs.length > 0 ? (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-800"
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
+              <div className="space-y-1">
+                <p className="font-semibold">Berkas persyaratan wajib belum lengkap</p>
+                <p>
+                  Belum diunggah: {missingRequiredDocs.join(", ")}.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <span>Seluruh berkas persyaratan wajib telah diunggah.</span>
+            </div>
+          )}
 
           {data.dokumen.length === 0 ? (
             <p className="text-sm text-[var(--text-muted)]">
